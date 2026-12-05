@@ -1,7 +1,6 @@
 package com.search360.app;
 
 import android.annotation.SuppressLint;
-import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.view.View;
 import android.view.ViewGroup;
@@ -117,11 +116,11 @@ final class ReaderScreen extends Screen {
         });
         wv.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsAlert(WebView v, String u, String m, final JsResult r) {
-                new AlertDialog.Builder(a).setMessage(m).setPositiveButton("OK", (d, i) -> r.confirm()).setOnCancelListener(d -> r.confirm()).show();
+                new Popup.Builder(a).setMessage(m).setPositiveButton("OK", (d, i) -> r.confirm()).setOnCancelListener(d -> r.confirm()).show();
                 return true;
             }
             @Override public boolean onJsConfirm(WebView v, String u, String m, final JsResult r) {
-                new AlertDialog.Builder(a).setMessage(m).setPositiveButton("OK", (d, i) -> r.confirm())
+                new Popup.Builder(a).setMessage(m).setPositiveButton("OK", (d, i) -> r.confirm())
                     .setNegativeButton("Cancel", (d, i) -> r.cancel()).setOnCancelListener(d -> r.cancel()).show();
                 return true;
             }
@@ -222,7 +221,7 @@ final class ReaderScreen extends Screen {
                         String u = unwrap(resolve(o.optString("url", "")));
                         if (u != null) current = u;      // in-page route change: just track the address
                     } else if ("360-alert".equals(type)) {
-                        new AlertDialog.Builder(a).setMessage(o.optString("msg")).setPositiveButton("OK", null).show();
+                        new Popup.Builder(a).setMessage(o.optString("msg")).setPositiveButton("OK", null).show();
                     }
                 } catch (Exception ignored) { }
             });

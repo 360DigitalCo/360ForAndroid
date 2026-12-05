@@ -286,7 +286,7 @@ final class MailReadScreen extends Screen {
     }
 
     private void confirmDelete() {
-        new android.app.AlertDialog.Builder(a).setTitle("Delete message?").setMessage("This permanently removes the message.")
+        new Popup.Builder(a).setTitle("Delete message?").setMessage("This permanently removes the message.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete", (d, w) -> async(() -> Api.rest("DELETE", "inbox?id=eq." + Http.enc(J.s(m, "id")), null, false), (r, e) -> {
                 if (e != null) { toast("Couldn't delete."); return; }

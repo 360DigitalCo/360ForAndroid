@@ -1,6 +1,5 @@
 package com.search360.app;
 
-import android.app.DatePickerDialog;
 import android.graphics.Paint;
 import android.text.InputType;
 import android.view.Gravity;
@@ -97,7 +96,7 @@ final class TodoScreen extends Screen {
 
     private void newList() {
         final EditText name = Ui.input(c, "List name");
-        new android.app.AlertDialog.Builder(a).setTitle("New list").setView(pad(name)).setNegativeButton("Cancel", null)
+        new Popup.Builder(a).setTitle("New list").setView(pad(name)).setNegativeButton("Cancel", null)
             .setPositiveButton("Create", (d, w) -> {
                 final String n = name.getText().toString().trim();
                 if (n.isEmpty()) return;
@@ -109,11 +108,11 @@ final class TodoScreen extends Screen {
     }
 
     private void listMenu(final JSONObject o) {
-        new android.app.AlertDialog.Builder(a).setTitle(J.s(o, "name")).setItems(new String[]{"Rename", "Delete list"}, (d, i) -> {
+        new Popup.Builder(a).setTitle(J.s(o, "name")).setItems(new String[]{"Rename", "Delete list"}, (d, i) -> {
             final String id = J.s(o, "id");
             if (i == 0) {
                 final EditText name = Ui.input(c, "List name"); name.setText(J.s(o, "name"));
-                new android.app.AlertDialog.Builder(a).setTitle("Rename list").setView(pad(name)).setNegativeButton("Cancel", null).setPositiveButton("Save", (dd, w) -> {
+                new Popup.Builder(a).setTitle("Rename list").setView(pad(name)).setNegativeButton("Cancel", null).setPositiveButton("Save", (dd, w) -> {
                     final String n = name.getText().toString().trim();
                     if (n.isEmpty()) return;
                     async(() -> Api.rest("PATCH", "todo_lists?id=eq." + Http.enc(id) + "&user_id=eq." + Http.enc(Auth.userId), new JSONObject().put("name", n), false), (r, e) -> {
@@ -121,7 +120,7 @@ final class TodoScreen extends Screen {
                     });
                 }).show();
             } else {
-                new android.app.AlertDialog.Builder(a).setTitle("Delete this list?").setMessage("Its tasks are deleted too.").setNegativeButton("Cancel", null).setPositiveButton("Delete", (dd, w) ->
+                new Popup.Builder(a).setTitle("Delete this list?").setMessage("Its tasks are deleted too.").setNegativeButton("Cancel", null).setPositiveButton("Delete", (dd, w) ->
                     async(() -> { Api.rest("DELETE", "todo_items?list_id=eq." + Http.enc(id) + "&user_id=eq." + Http.enc(Auth.userId), null, false); Api.rest("DELETE", "todo_lists?id=eq." + Http.enc(id) + "&user_id=eq." + Http.enc(Auth.userId), null, false); return Boolean.TRUE; }, (r, e) -> {
                         if (e != null) { toast("Couldn't delete: " + msg(e)); return; }
                         lists.remove(o); if (id.equals(listId)) { listId = null; Store.remove("todo_list"); }
@@ -223,11 +222,13 @@ final class TodoScreen extends Screen {
 
     private void pickDate(final JSONObject o) {
         Calendar cal = Calendar.getInstance();
-        new DatePickerDialog(a, (dp, y, m, d) -> {
-            final String val = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
+        final android.widget.DatePicker dp = new android.widget.DatePicker(a);
+        dp.updateDate(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+        new Popup.Builder(a).setTitle("Due date").setView(dp).setNegativeButton("Cancel", null).setPositiveButton("Set", (dlg, w) -> {
+            final String val = String.format(Locale.US, "%04d-%02d-%02d", dp.getYear(), dp.getMonth() + 1, dp.getDayOfMonth());
             try { o.put("due_date", val); } catch (Exception ignored) { }
             paintItems();
             async(() -> Api.rest("PATCH", "todo_items?id=eq." + Http.enc(J.s(o, "id")) + "&user_id=eq." + Http.enc(Auth.userId), new JSONObject().put("due_date", val), false), (r, e) -> { if (e != null) toast("Couldn't set date: " + msg(e)); });
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+        }).show();
     }
 }

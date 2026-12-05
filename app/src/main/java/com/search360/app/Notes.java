@@ -110,7 +110,7 @@ final class NoteEditScreen extends Screen {
     @Override View[] actions() {
         List<View> v = new ArrayList<>();
         v.add(Ui.iconButton(a, "star", x -> { fav = !fav; dirty = true; ((android.widget.ImageView) ((FrameLayout) x).getChildAt(0)).setImageDrawable(Icons.drawable(c, fav ? "star-fill" : "star", fav ? 0xFFF59E0B : Ui.TXT)); }));
-        if (note != null) v.add(Ui.iconButton(a, "trash", x -> new android.app.AlertDialog.Builder(a).setTitle("Move to trash?").setNegativeButton("Cancel", null)
+        if (note != null) v.add(Ui.iconButton(a, "trash", x -> new Popup.Builder(a).setTitle("Move to trash?").setNegativeButton("Cancel", null)
             .setPositiveButton("Trash", (d, w) -> async(() -> Api.rest("PATCH", "notes?id=eq." + Http.enc(J.s(note, "id")), new JSONObject().put("deleted_at", iso()), false), (r, e) -> {
                 if (e != null) toast("Couldn't delete."); else { dirty = false; a.onBackPressed(); }
             })).show()));

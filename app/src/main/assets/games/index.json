@@ -23,5 +23,11 @@
   "blurb": "3D drift racing. Plays in either orientation.",
   "bytes": 741348,
   "orient": "any"
+ },
+ {
+  "slug": "theftcity",
+  "title": "TheftCity",
+  "blurb": "Open-world crime sandbox: steal cars, take missions, ride the subway. Heavy: needs a recent phone.",
+  "bytes": 2319811
  }
 ]

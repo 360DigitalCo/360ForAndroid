@@ -228,7 +228,7 @@ final class ResultUi {
     }
 
     static void menu(final Screen s, final Hit h) {
-        new android.app.AlertDialog.Builder(s.a).setTitle(h.title.isEmpty() ? h.host() : h.title)
+        new Popup.Builder(s.a).setTitle(h.title.isEmpty() ? h.host() : h.title)
             .setItems(new String[]{"Read here", "Open in browser", "Copy link", "Share link"}, (d, i) -> {
                 if (i == 0) s.a.push(new ReaderScreen(h.url, h.title));
                 else if (i == 1) s.a.openExternal(h.url);

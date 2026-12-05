@@ -16,10 +16,12 @@ GAMES = [
     ('remastered',   'games/SpaceGlider-Remastered.html',  'Space Glider Remastered', 'Sharper pixels, new upgrades and the online leaderboard.'),
     ('spaceglider2', 'games/SpaceGlider2.html',            'Space Glider 2',          'Campaign, open world and bosses.'),
     ('drift',        'games/360Drift.html',                '360 Drift',               '3D drift racing. Plays in either orientation.'),
+    ('theftcity',    'games/TheftCity.html',               'TheftCity',               'Open-world crime sandbox: steal cars, take missions, ride the subway. Heavy: needs a recent phone.'),
 ]
 # games that bring their own touch controls and layout (no pad, no landscape lock)
 OWN_TOUCH = {'drift'}
 touch = open(os.path.join(HERE, 'game-touch.js'), encoding='utf8').read()
+theft_touch = open(os.path.join(HERE, 'theft-touch.js'), encoding='utf8').read()
 os.makedirs(OUT, exist_ok=True)
 index = []
 for slug, path, title, blurb in GAMES:
@@ -78,7 +80,12 @@ for slug, path, title, blurb in GAMES:
     # the website's theme script normally sets dark mode and the text colour; do it here
     s = re.sub(r'<body(?![^>]*class=)', '<body class="dark"', s, count=1)
     s = s.replace('</style></head>', 'body{color:#e0e4ff}</style></head>', 1)
-    s = s.replace('</body>', '<script>' + touch + '</script></body>', 1)
+    if slug == 'theftcity':
+        # merge the stick / look values into the game's own input reader
+        a = 'IN.thr=thr;IN.brk=brk;IN.steer=clamp(st,-1,1);'
+        assert a in s
+        s = s.replace(a, 'const T_=window.TCT;if(T_){if(T_.mx||T_.my){st=T_.mx;mx=T_.mx;mz=-T_.my;if(T_.my<-.2)thr=Math.max(thr,-T_.my);if(T_.my>.2)brk=Math.max(brk,T_.my)}if(T_.sprint)sp=true;if(T_.jump){hb=true;jm=true}IN.camx+=T_.cx;IN.camy+=T_.cy;T_.cx=T_.cy=0}' + a, 1)
+    s = s.replace('</body>', '<script>' + (theft_touch if slug == 'theftcity' else touch) + '</script></body>', 1)
     open(os.path.join(OUT, slug + '.html'), 'w', encoding='utf8').write(s)
     index.append({'slug': slug, 'title': title, 'blurb': blurb, 'bytes': len(s)})
 json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)

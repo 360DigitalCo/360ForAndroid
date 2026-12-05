@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
     }
 
     /* ── helpers used by screens ────────────────────────────── */
-    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { Popup.toast(this, s); }
 
     interface PickCb { void got(Uri uri); }
     private PickCb pickCb;

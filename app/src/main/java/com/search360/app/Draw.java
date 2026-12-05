@@ -251,7 +251,7 @@ final class DrawListScreen extends Screen {
         card.addView(m);
         card.setOnClickListener(v -> a.push(new DrawEditorScreen(J.s(o, "id"))));
         card.setOnLongClickListener(v -> {
-            new android.app.AlertDialog.Builder(a).setTitle("Delete drawing?").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, w) ->
+            new Popup.Builder(a).setTitle("Delete drawing?").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, w) ->
                 async(() -> Api.rest("DELETE", "drawings?id=eq." + Http.enc(J.s(o, "id")) + "&user_id=eq." + Http.enc(Auth.userId), null, false), (r, e) -> { if (e != null) toast("Couldn't delete: " + msg(e)); else render(); })).show();
             return true;
         });
@@ -310,7 +310,7 @@ final class DrawEditorScreen extends Screen {
         TextView clear = Ui.text(c, "Clear", 13, Ui.BAD, true);
         clear.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(4), Ui.dp(8));
         clear.setClickable(true);
-        clear.setOnClickListener(v -> new android.app.AlertDialog.Builder(a).setTitle("Clear the canvas?").setNegativeButton("Cancel", null).setPositiveButton("Clear", (d, w) -> dv.clear()).show());
+        clear.setOnClickListener(v -> new Popup.Builder(a).setTitle("Clear the canvas?").setNegativeButton("Cancel", null).setPositiveButton("Clear", (d, w) -> dv.clear()).show());
         sz.addView(clear);
         tools.addView(sz, Ui.lp(Ui.MATCH, Ui.WRAP, 0, 6, 0, 0));
         root.addView(tools);
@@ -345,7 +345,7 @@ final class DrawEditorScreen extends Screen {
         final EditText name = Ui.input(c, "Title");
         name.setText(title.isEmpty() ? "Untitled" : title);
         LinearLayout w = Ui.vbox(c); w.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0); w.addView(name);
-        new android.app.AlertDialog.Builder(a).setTitle("Save drawing").setView(w).setNegativeButton("Cancel", null).setPositiveButton("Save", (d, x) -> {
+        new Popup.Builder(a).setTitle("Save drawing").setView(w).setNegativeButton("Cancel", null).setPositiveButton("Save", (d, x) -> {
             title = name.getText().toString().trim();
             if (title.isEmpty()) title = "Untitled";
             saving = true;

@@ -1,6 +1,5 @@
 package com.search360.app;
 
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -637,7 +636,7 @@ final class TranslatorScreen extends Screen {
     private void choose(final boolean source) {
         final List<String> opts = new ArrayList<>();
         for (String s : LANGS) if (source || !s.equals("Auto-Detect")) opts.add(s);
-        new AlertDialog.Builder(a).setTitle(source ? "Translate from" : "Translate to")
+        new Popup.Builder(a).setTitle(source ? "Translate from" : "Translate to")
             .setItems(opts.toArray(new String[0]), (d, i) -> { if (source) from = opts.get(i); else to = opts.get(i); sync(); }).show();
     }
     static void copyText(Context c, String s) {

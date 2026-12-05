@@ -88,7 +88,7 @@ final class SettingsScreen extends Screen {
         LinearLayout pv = Ui.card(c);
         pv.addView(toggle("Public fallback services", "If a 360 service is unreachable, use a public one (currently the translator). Your text is then sent to that service.", !"off".equals(Store.get("fallbacks", "on")), v -> Store.put("fallbacks", v ? "on" : "off")));
         l.addView(pv);
-        l.addView(row("Clear AI chat history", "Removes saved conversations from this device", () -> new android.app.AlertDialog.Builder(a).setTitle("Clear AI chat history?").setNegativeButton("Cancel", null)
+        l.addView(row("Clear AI chat history", "Removes saved conversations from this device", () -> new Popup.Builder(a).setTitle("Clear AI chat history?").setNegativeButton("Cancel", null)
             .setPositiveButton("Clear", (d, w) -> { AiScreen.clearHistory(); toast("Cleared"); }).show()));
         l.addView(row("Clear image and mailbox cache", "Frees memory; everything reloads when needed", () -> { Img.cache.evictAll(); Store.remove("mailAddr"); Chat.me = null; toast("Cache cleared"); }));
         l.addView(row("Reset weather location", "Go back to using your device location", () -> { Store.remove("wx_lat"); Store.remove("wx_lon"); Store.remove("wx_name"); Store.remove("wx_devname"); toast("Weather location reset"); }));

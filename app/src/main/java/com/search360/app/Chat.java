@@ -177,7 +177,7 @@ final class ChatHomeScreen extends Screen {
         final EditText name = Ui.input(c, "Server name"), desc = Ui.input(c, "Description (optional)");
         LinearLayout w = Ui.vbox(c); w.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
         w.addView(name); w.addView(desc, Ui.lp(Ui.MATCH, Ui.WRAP, 0, 8, 0, 0));
-        new android.app.AlertDialog.Builder(a).setTitle("New server").setView(w).setNegativeButton("Cancel", null).setPositiveButton("Create", (d, x) -> {
+        new Popup.Builder(a).setTitle("New server").setView(w).setNegativeButton("Cancel", null).setPositiveButton("Create", (d, x) -> {
             final String n = name.getText().toString().trim();
             if (n.isEmpty()) { toast("Name required."); return; }
             final String ds = desc.getText().toString().trim();
@@ -256,7 +256,7 @@ final class ChatHomeScreen extends Screen {
     private void newDm() {
         final EditText who = Ui.input(c, "Username or email");
         LinearLayout w = Ui.vbox(c); w.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0); w.addView(who);
-        new android.app.AlertDialog.Builder(a).setTitle("New message").setView(w).setNegativeButton("Cancel", null).setPositiveButton("Start chat", (d, x) -> {
+        new Popup.Builder(a).setTitle("New message").setView(w).setNegativeButton("Cancel", null).setPositiveButton("Start chat", (d, x) -> {
             final String q = who.getText().toString().trim();
             if (q.isEmpty()) return;
             async(() -> {
@@ -334,13 +334,13 @@ final class ServerScreen extends Screen {
             }
             if (ps.length() == 0) box.addView(Ui.text(c, "No members found.", 13, Ui.MUT, false));
             ScrollView sv = new ScrollView(c); sv.addView(box);
-            new android.app.AlertDialog.Builder(a).setTitle(ps.length() + " members").setView(sv).setPositiveButton("Close", null).show();
+            new Popup.Builder(a).setTitle(ps.length() + " members").setView(sv).setPositiveButton("Close", null).show();
         });
     }
 
     private void menu() {
-        new android.app.AlertDialog.Builder(a).setItems(new String[]{"Leave server"}, (d, i) ->
-            new android.app.AlertDialog.Builder(a).setMessage("Leave \"" + name + "\"?").setNegativeButton("Cancel", null).setPositiveButton("Leave", (d2, x) -> async(() -> {
+        new Popup.Builder(a).setItems(new String[]{"Leave server"}, (d, i) ->
+            new Popup.Builder(a).setMessage("Leave \"" + name + "\"?").setNegativeButton("Cancel", null).setPositiveButton("Leave", (d2, x) -> async(() -> {
                 JSONArray srv = Api.rest("GET", "servers?select=owner_id&id=eq." + Http.enc(id), null, true);
                 if (srv.length() > 0 && Auth.userId.equals(J.s(srv.getJSONObject(0), "owner_id"))) throw new Exception("Owners can't leave their own server. Delete or transfer it on the 360 website.");
                 Api.rest("DELETE", "server_members?server_id=eq." + Http.enc(id) + "&user_id=eq." + Http.enc(Auth.userId), null, false);
@@ -408,7 +408,7 @@ final class ChatRoomScreen extends Screen {
     private void layoutDialog() {
         final String[] vals = {"normal", "side"};
         int cur = sideLayout() ? 1 : 0;
-        new android.app.AlertDialog.Builder(a).setTitle("Message layout")
+        new Popup.Builder(a).setTitle("Message layout")
             .setSingleChoiceItems(new String[]{"Normal \u2013 everyone on the left", "Mine on the side \u2013 my messages on the right"}, cur, (d, w) -> {
                 Store.put("chat_layout", vals[w]); d.dismiss(); paint(false);
             }).setNegativeButton("Cancel", null).show();
@@ -631,7 +631,7 @@ final class ChatRoomScreen extends Screen {
         String text = J.s(m, "text");
         if (!text.isEmpty()) {
             LinearLayout md = Ui.vbox(c);
-            MdView.render(this, md, text, Ui.TXT, 14.5f);
+            MdView.render(this, md, text, Ui.TXT, 14.5f, true);
             body.addView(md);
             if (!J.s(m, "edited_at").isEmpty()) body.addView(Ui.text(c, "(edited)", 11, Ui.MUT, false));
         }
@@ -699,7 +699,7 @@ final class ChatRoomScreen extends Screen {
         if (threadRoot == null && (room.kind == Chat.Room.CHANNEL || room.kind == Chat.Room.DM)) labels.add("Pin");
         if (mine) labels.add("Edit");
         if (mine || isMod()) labels.add("Delete");
-        new android.app.AlertDialog.Builder(a).setItems(labels.toArray(new String[0]), (d, i) -> {
+        new Popup.Builder(a).setItems(labels.toArray(new String[0]), (d, i) -> {
             String what = labels.get(i);
             if (what.equals("Reply")) startReply(m);
             else if (what.equals("React")) pickReaction(m);
@@ -716,7 +716,7 @@ final class ChatRoomScreen extends Screen {
         GridLayout g = new GridLayout(c);
         g.setColumnCount(5);
         g.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(4));
-        final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
+        final Popup[] dlg = new Popup[1];
         for (final String em : Emoji.QUICK) {
             TextView t = Ui.text(c, em, 26, Ui.TXT, false);
             t.setGravity(Gravity.CENTER);
@@ -724,7 +724,7 @@ final class ChatRoomScreen extends Screen {
             t.setOnClickListener(v -> { if (dlg[0] != null) dlg[0].dismiss(); react(m, em); });
             g.addView(t);
         }
-        dlg[0] = new android.app.AlertDialog.Builder(a).setView(g).show();
+        dlg[0] = new Popup.Builder(a).setView(g).show();
     }
 
     private void react(final JSONObject m, final String emoji) {
@@ -740,7 +740,7 @@ final class ChatRoomScreen extends Screen {
     }
 
     private void confirmDelete(final JSONObject m) {
-        new android.app.AlertDialog.Builder(a).setMessage("Delete this message?").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, i) -> async(() -> {
+        new Popup.Builder(a).setMessage("Delete this message?").setNegativeButton("Cancel", null).setPositiveButton("Delete", (d, i) -> async(() -> {
             // Same server-side function the website calls, so moderators and ownership are checked in one place.
             Api.rpc("delete_message", new JSONObject().put("p_id", J.s(m, "id")).put("p_dm", room.kind == Chat.Room.DM));
             return Boolean.TRUE;
@@ -776,7 +776,7 @@ final class ChatRoomScreen extends Screen {
             for (int i = 0; i < res[1].length(); i++) { JSONObject o = res[1].optJSONObject(i); if (o != null) byId.put(J.s(o, "id"), o); }
             LinearLayout box = Ui.vbox(c);
             box.setPadding(Ui.dp(18), Ui.dp(8), Ui.dp(18), Ui.dp(8));
-            final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
+            final Popup[] dlg = new Popup[1];
             for (int i = 0; i < res[0].length(); i++) {
                 final JSONObject pin = res[0].optJSONObject(i);
                 if (pin == null) continue;
@@ -784,13 +784,13 @@ final class ChatRoomScreen extends Screen {
                 if (m == null) continue;
                 TextView t = Ui.text(c, J.s(m, "username", "user") + ": " + J.s(m, "text"), 14, Ui.TXT, false);
                 t.setPadding(0, Ui.dp(8), 0, Ui.dp(8));
-                t.setOnClickListener(v -> new android.app.AlertDialog.Builder(a).setMessage("Unpin this message?").setNegativeButton("Cancel", null)
+                t.setOnClickListener(v -> new Popup.Builder(a).setMessage("Unpin this message?").setNegativeButton("Cancel", null)
                     .setPositiveButton("Unpin", (d, x) -> async(() -> { Api.rest("DELETE", "pinned_messages?id=eq." + Http.enc(J.s(pin, "id")), null, false); return Boolean.TRUE; },
                         (r2, e2) -> { if (e2 != null) toast(msg(e2)); else { toast("Unpinned"); if (dlg[0] != null) dlg[0].dismiss(); } })).show());
                 box.addView(t);
             }
             ScrollView s2 = new ScrollView(c); s2.addView(box);
-            dlg[0] = new android.app.AlertDialog.Builder(a).setTitle("Pinned messages").setView(s2).setPositiveButton("Close", null).show();
+            dlg[0] = new Popup.Builder(a).setTitle("Pinned messages").setView(s2).setPositiveButton("Close", null).show();
         });
     }
 
@@ -802,7 +802,7 @@ final class ChatRoomScreen extends Screen {
         items.add("GIF");
         if (threadRoot == null) items.add("Poll");
         if (canFile) items.add("Photo or file");
-        new android.app.AlertDialog.Builder(a).setItems(items.toArray(new String[0]), (d, i) -> {
+        new Popup.Builder(a).setItems(items.toArray(new String[0]), (d, i) -> {
             String w = items.get(i);
             if (w.equals("GIF")) gifPicker();
             else if (w.equals("Poll")) pollDialog();
@@ -841,7 +841,7 @@ final class ChatRoomScreen extends Screen {
         ScrollView sc = new ScrollView(c); sc.addView(grid);
         LinearLayout box = Ui.vbox(c); box.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), 0);
         box.addView(q); box.addView(sc, new LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(360)));
-        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(a).setView(box).setNegativeButton("Close", null).create();
+        final Popup dlg = new Popup.Builder(a).setView(box).setNegativeButton("Close", null).create();
         final Runnable[] go = new Runnable[1];
         go[0] = () -> {
             final String query = q.getText().toString().trim();
@@ -942,7 +942,7 @@ final class ChatRoomScreen extends Screen {
         w.addView(q);
         for (int i = 0; i < opts.length; i++) { opts[i] = Ui.input(c, "Option " + (i + 1) + (i < 2 ? "" : " (optional)")); w.addView(opts[i], Ui.lp(Ui.MATCH, Ui.WRAP, 0, 8, 0, 0)); }
         ScrollView sc = new ScrollView(c); sc.addView(w);
-        new android.app.AlertDialog.Builder(a).setTitle("Create a poll").setView(sc).setNegativeButton("Cancel", null).setPositiveButton("Create", (d, x) -> {
+        new Popup.Builder(a).setTitle("Create a poll").setView(sc).setNegativeButton("Cancel", null).setPositiveButton("Create", (d, x) -> {
             final String question = q.getText().toString().trim();
             final List<String> labels = new ArrayList<>();
             for (EditText o : opts) if (!o.getText().toString().trim().isEmpty()) labels.add(o.getText().toString().trim());
@@ -1062,7 +1062,7 @@ final class ChatRoomScreen extends Screen {
             if (targets.isEmpty()) { toast("No conversations to forward to."); return; }
             String[] labels = new String[targets.size()];
             for (int i = 0; i < labels.length; i++) labels[i] = targets.get(i)[2];
-            new android.app.AlertDialog.Builder(a).setTitle("Forward to").setItems(labels, (d, i) -> {
+            new Popup.Builder(a).setTitle("Forward to").setItems(labels, (d, i) -> {
                 final String[] tg = targets.get(i);
                 final String text = "\u21AA\uFE0F Forwarded from @" + J.s(m, "username", "Unknown") + "\n" + J.s(m, "text");
                 final JSONObject p = profile;
@@ -1170,7 +1170,7 @@ final class ServerBrowseScreen extends Screen {
         final EditText code = Ui.input(c, "Passcode");
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         LinearLayout w = Ui.vbox(c); w.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0); w.addView(code);
-        new android.app.AlertDialog.Builder(a).setTitle("Join " + sname).setView(w).setNegativeButton("Cancel", null)
+        new Popup.Builder(a).setTitle("Join " + sname).setView(w).setNegativeButton("Cancel", null)
             .setPositiveButton("Join", (d, x) -> join(sid, sname, code.getText().toString().trim())).show();
     }
 
