@@ -50,12 +50,21 @@ final class Icons {
 /** Theme palette + programmatic view builders (no XML layouts, no WebView). */
 final class Ui {
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
-    static final int ACC = 0xFF3B82F6, ACC2 = 0xFF06B6D4, OK = 0xFF16A34A, BAD = 0xFFEF4444, WARN = 0xFFD97706;
+    static int ACC = 0xFF3B82F6, ACC2 = 0xFF06B6D4;
+    static final int OK = 0xFF16A34A, BAD = 0xFFEF4444, WARN = 0xFFD97706;
     static float density = 1f;
     static boolean dark;
     static int BG, CARD, TXT, MUT, LINE;
 
+    /** The web's six accent themes: {key, label, accent, accent2}. */
+    static final String[][] ACCENTS = {
+        {"ocean", "Ocean", "3B82F6", "06B6D4"}, {"midnight", "Midnight", "0EA5E9", "6366F1"},
+        {"sunset", "Sunset", "F97316", "EF4444"}, {"mint", "Mint", "10B981", "34D399"},
+        {"neon", "Neon", "A21CAF", "EC4899"}, {"mono", "Mono", "6B7280", "9CA3AF"}};
+
     static void init(Context c) {
+        String ak = Store.get("accent", "ocean");
+        for (String[] t : ACCENTS) if (t[0].equals(ak)) { ACC = 0xFF000000 | Integer.parseInt(t[2], 16); ACC2 = 0xFF000000 | Integer.parseInt(t[3], 16); }
         density = c.getResources().getDisplayMetrics().density;
         String t = Store.get("theme", "system");
         boolean sys = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;

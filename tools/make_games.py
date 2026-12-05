@@ -45,6 +45,27 @@ for slug, path, title, blurb in GAMES:
     # The website file declares pushPresence() twice; the leftover WebSocket version (uses an undefined netChannel)
     # wins over the REST one and throws every second. Drop the leftover.
     s = re.sub(r'function pushPresence\(\) \{\s*if \(!netChannel \|\| !player\) return;.*?\n\}\n', '', s, count=1, flags=re.S)
+    if slug == 'drift':
+        # steering joystick (analog) in place of the two arrow buttons; the buttons stay in the DOM but hidden
+        s = s.replace('#tl{left:14px;bottom:26px}#tr{left:104px;bottom:26px}',
+            '#tl,#tr{display:none!important}'
+            '#js{position:absolute;left:14px;bottom:26px;width:140px;height:140px;border-radius:50%;pointer-events:auto;touch-action:none;'
+            'background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4)}'
+            '#js:before{content:"";position:absolute;left:14px;right:14px;top:50%;height:1px;background:rgba(255,255,255,.18)}'
+            '#jk{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;'
+            'background:rgba(255,255,255,.34);border:2px solid rgba(255,255,255,.85);will-change:transform}', 1)
+        s = s.replace('<button id="tl">', '<div id="js"><div id="jk"></div></div><button id="tl">', 1)
+        s = s.replace('const keys={};const touch={l:0,r:0,g:0,b:0,h:0};', 'const keys={};const touch={l:0,r:0,g:0,b:0,h:0,a:0};', 1)
+        s = s.replace('s+=touch.l-touch.r;', 's+=touch.l-touch.r+touch.a;', 1)
+        joy = ('(function(){var js=document.getElementById("js"),jk=document.getElementById("jk");if(!js)return;var id=null,R=48;'
+               'function mv(e){var r=js.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);'
+               'if(d>R){dx*=R/d;dy*=R/d}jk.style.transform="translate("+dx+"px,"+dy+"px)";'
+               'var v=dx/R;touch.a=Math.abs(v)<.08?0:-Math.sign(v)*Math.min(1,(Math.abs(v)-.08)/.8)}'
+               'function end(e){if(e.pointerId!==id)return;id=null;touch.a=0;jk.style.transform="";}'
+               'js.addEventListener("pointerdown",function(e){e.preventDefault();if(id!==null)return;id=e.pointerId;js.setPointerCapture(id);mv(e)});'
+               'js.addEventListener("pointermove",function(e){if(e.pointerId===id)mv(e)});'
+               'js.addEventListener("pointerup",end);js.addEventListener("pointercancel",end);})();')
+        s = s.replace('bindTouch();\n', 'bindTouch();\n' + joy + '\n', 1)
     if own:
         open(os.path.join(OUT, slug + '.html'), 'w', encoding='utf8').write(s)
         index.append({'slug': slug, 'title': title, 'blurb': blurb, 'bytes': len(s), 'orient': 'any'})

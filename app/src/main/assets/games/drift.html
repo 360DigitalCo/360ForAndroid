@@ -118,7 +118,7 @@ input{font:inherit;color:inherit}
 #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
 #touch button{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.28);color:#fff;font-size:11px;letter-spacing:.1em;touch-action:none}
 #touch button.d{background:rgba(255,255,255,.28)}
-#tl{left:14px;bottom:26px}#tr{left:104px;bottom:26px}
+#tl,#tr{display:none!important}#js{position:absolute;left:14px;bottom:26px;width:140px;height:140px;border-radius:50%;pointer-events:auto;touch-action:none;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4)}#js:before{content:"";position:absolute;left:14px;right:14px;top:50%;height:1px;background:rgba(255,255,255,.18)}#jk{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.34);border:2px solid rgba(255,255,255,.85);will-change:transform}
 #tg{right:14px;bottom:26px;width:90px;height:90px}#tb{right:116px;bottom:26px}#th{right:14px;bottom:128px;width:62px;height:62px}
 #tx{right:14px;top:190px;width:46px;height:46px}#ti{right:92px;bottom:128px;width:62px;height:62px}
 
@@ -149,7 +149,7 @@ input{font:inherit;color:inherit}
 </div>
 
 <div id="touch" hidden>
-  <button id="tl">◀</button><button id="tr">▶</button>
+  <div id="js"><div id="jk"></div></div><button id="tl">◀</button><button id="tr">▶</button>
   <button id="tg">GAS</button><button id="tb">BRAKE</button><button id="th">DRIFT</button>
   <button id="tx">R</button><button id="ti">ITEM</button>
 </div>
@@ -1466,7 +1466,7 @@ function record(){
 }
 
 // input
-const keys={};const touch={l:0,r:0,g:0,b:0,h:0};
+const keys={};const touch={l:0,r:0,g:0,b:0,h:0,a:0};
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){return}
   const k=e.code;keys[k]=true;
@@ -1495,7 +1495,7 @@ function readInput(){
   let s=0,t=0,b=0,h=false;
   if(keys.KeyA||keys.ArrowLeft)s+=1;if(keys.KeyD||keys.ArrowRight)s-=1;
   if(keys.KeyW||keys.ArrowUp)t=1;if(keys.KeyS||keys.ArrowDown)b=1;if(keys.Space)h=true;
-  s+=touch.l-touch.r;if(touch.g)t=1;if(touch.b)b=1;if(touch.h)h=true;
+  s+=touch.l-touch.r+touch.a;if(touch.g)t=1;if(touch.b)b=1;if(touch.h)h=true;
   const gp=readPad();
   if(gp){const ax=gp.axes[0]||0;if(Math.abs(ax)>.12)s-=ax;
     const rt=gp.buttons[7]?gp.buttons[7].value:0,lt=gp.buttons[6]?gp.buttons[6].value:0;
@@ -1512,6 +1512,7 @@ function bindTouch(){
   $('#tx').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='race')beginRace(null,1.5)});
 }
 bindTouch();
+(function(){var js=document.getElementById("js"),jk=document.getElementById("jk");if(!js)return;var id=null,R=48;function mv(e){var r=js.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}jk.style.transform="translate("+dx+"px,"+dy+"px)";var v=dx/R;touch.a=Math.abs(v)<.08?0:-Math.sign(v)*Math.min(1,(Math.abs(v)-.08)/.8)}function end(e){if(e.pointerId!==id)return;id=null;touch.a=0;jk.style.transform="";}js.addEventListener("pointerdown",function(e){e.preventDefault();if(id!==null)return;id=e.pointerId;js.setPointerCapture(id);mv(e)});js.addEventListener("pointermove",function(e){if(e.pointerId===id)mv(e)});js.addEventListener("pointerup",end);js.addEventListener("pointercancel",end);})();
 $('#ti').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='race'&&race.state==='go')rival.use(player)});
 const isTouch=matchMedia('(pointer:coarse)').matches;
 

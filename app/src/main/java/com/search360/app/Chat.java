@@ -403,8 +403,20 @@ final class ChatRoomScreen extends Screen {
     ChatRoomScreen(Chat.Room room, JSONObject threadRoot) { this.room = room; this.threadRoot = threadRoot; }
     @Override String title() { return threadRoot != null ? "Thread" : room.title; }
 
+    static boolean sideLayout() { return "side".equals(Store.get("chat_layout", "normal")); }
+
+    private void layoutDialog() {
+        final String[] vals = {"normal", "side"};
+        int cur = sideLayout() ? 1 : 0;
+        new android.app.AlertDialog.Builder(a).setTitle("Message layout")
+            .setSingleChoiceItems(new String[]{"Normal \u2013 everyone on the left", "Mine on the side \u2013 my messages on the right"}, cur, (d, w) -> {
+                Store.put("chat_layout", vals[w]); d.dismiss(); paint(false);
+            }).setNegativeButton("Cancel", null).show();
+    }
+
     @Override View[] actions() {
         List<View> v = new ArrayList<>();
+        v.add(Ui.iconButton(a, "sliders", x -> layoutDialog()));
         if (threadRoot == null && (room.kind == Chat.Room.CHANNEL || room.kind == Chat.Room.DM)) v.add(Ui.iconButton(a, "pin", x -> showPins()));
         return v.toArray(new View[0]);
     }
@@ -571,6 +583,7 @@ final class ChatRoomScreen extends Screen {
 
     private View bubble(final JSONObject m) {
         final boolean mine = Auth.userId != null && Auth.userId.equals(J.s(m, "user_id"));
+        final boolean side = mine && sideLayout();
         LinearLayout row = Ui.hbox(c);
         row.setGravity(Gravity.TOP);
         row.setPadding(0, Ui.dp(6), 0, Ui.dp(6));
@@ -584,17 +597,28 @@ final class ChatRoomScreen extends Screen {
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setBackground(Ui.shape(Ui.LINE, 18, 0)); iv.setClipToOutline(true);
             Img.load(J.s(m, "avatar_url"), iv); av = iv;
         }
-        row.addView(av, Ui.lp(Ui.dp(36), Ui.dp(36), 0, 2, 10, 0));
-        LinearLayout body = Ui.vbox(c);
+        if (!side) row.addView(av, Ui.lp(Ui.dp(36), Ui.dp(36), 0, 2, 10, 0));
+        LinearLayout body;
+        if (side) {
+            final int cap = (int) (c.getResources().getDisplayMetrics().widthPixels * 0.74f);
+            body = new LinearLayout(c) {
+                @Override protected void onMeasure(int w, int hh) {
+                    super.onMeasure(View.MeasureSpec.makeMeasureSpec(Math.min(View.MeasureSpec.getSize(w), cap), View.MeasureSpec.AT_MOST), hh);
+                }
+            };
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setBackground(Ui.shape((Ui.ACC & 0x00FFFFFF) | 0x26000000, 16, 0));
+            body.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8));
+        } else body = Ui.vbox(c);
         LinearLayout head = Ui.hbox(c);
-        head.addView(Ui.text(c, name, 14, mine ? Ui.ACC : Ui.TXT, true));
+        if (!side) head.addView(Ui.text(c, name, 14, mine ? Ui.ACC : Ui.TXT, true));
         String role = J.s(m, "role");
         if (role.equals("admin") || role.equals("mod") || role.equals("moderator") || role.equals("owner")) {
             TextView rb = Ui.text(c, role.toUpperCase(java.util.Locale.US), 9.5f, Ui.WARN, true);
             rb.setBackground(Ui.shape(0x22D97706, 6, 0)); rb.setPadding(Ui.dp(6), Ui.dp(1), Ui.dp(6), Ui.dp(1));
             head.addView(rb, Ui.lp(Ui.WRAP, Ui.WRAP, 6, 0, 0, 0));
         }
-        head.addView(Ui.text(c, "  " + Fmt.rel(J.s(m, "created_at")), 11.5f, Ui.MUT, false));
+        head.addView(Ui.text(c, (side ? "" : "  ") + Fmt.rel(J.s(m, "created_at")), 11.5f, Ui.MUT, false));
         body.addView(head);
         if (!J.s(m, "reply_to_id").isEmpty() && !J.s(m, "reply_to_text").isEmpty()) {
             String t = J.s(m, "reply_to_text");
@@ -657,7 +681,11 @@ final class ChatRoomScreen extends Screen {
             hs.addView(pills);
             body.addView(hs, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 4, 0, 0));
         }
-        row.addView(body, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+        if (side) {
+            row.setGravity(Gravity.TOP | Gravity.END);
+            row.addView(body, new LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP));
+            row.addView(av, Ui.lp(Ui.dp(36), Ui.dp(36), 10, 2, 0, 0));
+        } else row.addView(body, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
         row.setOnLongClickListener(v -> { actionsFor(m, mine); return true; });
         return row;
     }

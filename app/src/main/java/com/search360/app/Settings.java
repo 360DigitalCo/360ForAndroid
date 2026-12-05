@@ -48,6 +48,30 @@ final class SettingsScreen extends Screen {
         l.addView(Ui.label(c, "Appearance"));
         l.addView(seg(new String[][]{{"system", "System"}, {"light", "Light"}, {"dark", "Dark"}}, Store.get("theme", "system"), v -> { Store.put("theme", v); a.recreate(); }));
 
+        l.addView(Ui.label(c, "Color theme"));
+        final LinearLayout sw = Ui.hbox(c);
+        sw.setLayoutParams(Ui.lp(Ui.MATCH, Ui.WRAP, 0, 0, 0, 8));
+        String curA = Store.get("accent", "ocean");
+        for (final String[] t : Ui.ACCENTS) {
+            LinearLayout cell = Ui.vbox(c);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            View dot = new View(c);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF000000 | Integer.parseInt(t[2], 16), 0xFF000000 | Integer.parseInt(t[3], 16)});
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            if (t[0].equals(curA)) g.setStroke(Ui.dp(3), Ui.TXT);
+            dot.setBackground(g);
+            cell.addView(dot, Ui.lp(Ui.dp(38), Ui.dp(38)));
+            cell.addView(Ui.text(c, t[1], 10.5f, t[0].equals(curA) ? Ui.TXT : Ui.MUT, t[0].equals(curA)), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 4, 0, 0));
+            cell.setClickable(true);
+            cell.setOnClickListener(v -> { Store.put("accent", t[0]); a.recreate(); });
+            sw.addView(cell, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+        }
+        l.addView(sw);
+
+        l.addView(Ui.label(c, "Chat"));
+        l.addView(seg(new String[][]{{"normal", "Normal"}, {"side", "My messages on the side"}}, Store.get("chat_layout", "normal"), v -> Store.put("chat_layout", v)));
+
         l.addView(Ui.label(c, "Units"));
         l.addView(seg(new String[][]{{"F", "\u00B0F"}, {"C", "\u00B0C"}}, Weather.unit(), v -> { Store.put("unit", v); toast("Units set to \u00B0" + v); }));
 
