@@ -198,7 +198,7 @@ public class MainActivity extends Activity {
         s.onShow();
     }
 
-    private void popPage() {
+    void popPage() {
         if (pages.isEmpty()) return;
         Screen s = pages.remove(pages.size() - 1);
         View v = pageViews.remove(pageViews.size() - 1);
@@ -208,7 +208,11 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         hideKeyboard();
-        if (!pages.isEmpty()) { popPage(); return; }
+        if (!pages.isEmpty()) {
+            if (pages.get(pages.size() - 1).onBack()) return;
+            popPage();
+            return;
+        }
         if (tab != 0) { selectTab(0); return; }
         super.onBackPressed();
     }
@@ -220,6 +224,27 @@ public class MainActivity extends Activity {
 
     /* ── helpers used by screens ────────────────────────────── */
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    interface PickCb { void got(Uri uri); }
+    private PickCb pickCb;
+
+    /** System file picker; the callback runs on the main thread with the chosen content URI. */
+    void pickFile(String mime, PickCb cb) {
+        pickCb = cb;
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType(mime);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(i, "Choose a file"), 4242);
+        } catch (Exception e) { pickCb = null; toast("No file picker available."); }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (req != 4242) return;
+        PickCb cb = pickCb; pickCb = null;
+        if (cb != null && res == RESULT_OK && d != null && d.getData() != null) cb.got(d.getData());
+    }
 
     void openExternal(String url) {
         try {

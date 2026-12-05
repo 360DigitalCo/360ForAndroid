@@ -710,11 +710,11 @@ final class ImageViewerScreen extends Screen {
     }
 }
 
-/** Reader mode: fetches the page through the anonymous viewer and renders it as native text. */
-final class ReaderScreen extends Screen {
+/** Text-only reader: fetches the page through the anonymous viewer and renders it as native text (the fallback view). */
+final class TextReaderScreen extends Screen {
     private final String url, ttl;
     private LinearLayout body;
-    ReaderScreen(String url, String title) { this.url = url; this.ttl = title == null ? "" : title; }
+    TextReaderScreen(String url, String title) { this.url = url; this.ttl = title == null ? "" : title; }
     @Override String title() { return Rows.hostOf(url); }
     @Override View[] actions() {
         return new View[]{Ui.iconButton(a, "external", v -> a.openExternal(url))};

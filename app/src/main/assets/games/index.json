@@ -1,0 +1,27 @@
+[
+ {
+  "slug": "spaceglider",
+  "title": "Space Glider",
+  "blurb": "The original. Dodge, shoot and upgrade your way through the waves.",
+  "bytes": 29917
+ },
+ {
+  "slug": "remastered",
+  "title": "Space Glider Remastered",
+  "blurb": "Sharper pixels, new upgrades and the online leaderboard.",
+  "bytes": 47659
+ },
+ {
+  "slug": "spaceglider2",
+  "title": "Space Glider 2",
+  "blurb": "Campaign, open world and bosses.",
+  "bytes": 2936326
+ },
+ {
+  "slug": "drift",
+  "title": "360 Drift",
+  "blurb": "3D drift racing. Plays in either orientation.",
+  "bytes": 740042,
+  "orient": "any"
+ }
+]

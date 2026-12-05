@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Builds the offline copies of the Space Glider games bundled in app/src/main/assets/games.
+
+Usage: python3 tools/make_games.py /path/to/360DigitalCo/360
+
+Each game is taken from the website repo (games/*.html), stripped of the website chrome (sidebar, custom cursor,
+site scripts and stylesheets that only exist on 360-search.com) and given touch controls (tools/game-touch.js).
+"""
+import re, sys, os, json
+
+SRC = sys.argv[1] if len(sys.argv) > 1 else '../360'
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'app', 'src', 'main', 'assets', 'games')
+GAMES = [
+    ('spaceglider',  'games/spaceGlider.html',             'Space Glider',            'The original. Dodge, shoot and upgrade your way through the waves.'),
+    ('remastered',   'games/SpaceGlider-Remastered.html',  'Space Glider Remastered', 'Sharper pixels, new upgrades and the online leaderboard.'),
+    ('spaceglider2', 'games/SpaceGlider2.html',            'Space Glider 2',          'Campaign, open world and bosses.'),
+    ('drift',        'games/360Drift.html',                '360 Drift',               '3D drift racing. Plays in either orientation.'),
+]
+# games that bring their own touch controls and layout (no pad, no landscape lock)
+OWN_TOUCH = {'drift'}
+touch = open(os.path.join(HERE, 'game-touch.js'), encoding='utf8').read()
+os.makedirs(OUT, exist_ok=True)
+index = []
+for slug, path, title, blurb in GAMES:
+    own = slug in OWN_TOUCH
+    s = open(os.path.join(SRC, path), encoding='utf8').read()
+    # site scripts / styles / icons / manifest (absolute or relative paths; the Supabase CDN script stays for leaderboards)
+    s = re.sub(r'<script\b[^>]*\bsrc="(?!https?://)[^"]*"[^>]*>\s*</script>', '', s, flags=re.I)
+    s = re.sub(r'<link\b[^>]*\bhref="(?!https?://)[^"]*"[^>]*>', '', s, flags=re.I)
+    stub = ('<script>(function(){if(window.supabase)return;function ch(){return new Proxy(function(){},{get:function(_,k){if(k==="then")return function(r){r({data:null,error:{message:"offline"}})};return ch()},apply:function(){return ch()}})}'
+            'window.supabase={createClient:function(){return ch()}};})();</script>')
+    s = re.sub(r'(<script\b[^>]*supabase-js[^>]*></script>)', lambda m: m.group(1) + stub, s, count=1)   # offline: leaderboard/presence calls fail quietly
+    s = re.sub(r'<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>', '', s, flags=re.I)   # no Google fonts: the games fall back to system fonts
+    three = os.path.join(HERE, 'vendor', 'three.r128.min.js')
+    if 'three.js/r128/three.min.js' in s:
+        s = re.sub(r'<script src="https://cdnjs\.cloudflare\.com/ajax/libs/three\.js/r128/three\.min\.js"></script>', lambda m: '<script>' + open(three, encoding='utf8').read().replace('</script', '<\\/script') + '</script>', s, count=1)   # offline
+    s = re.sub(r'<link\b[^>]*rel="canonical"[^>]*>', '', s, flags=re.I)
+    # website chrome that sits in front of the game
+    b = re.search(r'<body[^>]*>', s, re.I) if not own else None
+    g = re.search(r'<div id="(?:game-wrapper|gw)"', s)
+    if b and g and g.start() > b.end():
+        s = s[:b.end()] + '\n' + s[g.start():]
+    s = re.sub(r'<script[^>]*src="[^"]*mobile-nav[^"]*"[^>]*></script>', '', s)
+    # The website file declares pushPresence() twice; the leftover WebSocket version (uses an undefined netChannel)
+    # wins over the REST one and throws every second. Drop the leftover.
+    s = re.sub(r'function pushPresence\(\) \{\s*if \(!netChannel \|\| !player\) return;.*?\n\}\n', '', s, count=1, flags=re.S)
+    if own:
+        open(os.path.join(OUT, slug + '.html'), 'w', encoding='utf8').write(s)
+        index.append({'slug': slug, 'title': title, 'blurb': blurb, 'bytes': len(s), 'orient': 'any'})
+        continue
+    meta = '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">'
+    s = re.sub(r'<meta\s+name="viewport"[^>]*>', '', s, flags=re.I)
+    s = s.replace('<head>', '<head>' + meta, 1) if '<head>' in s else meta + s
+    fit = '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050814}#game-wrapper,#gw{max-width:100vw!important;max-height:100vh!important}</style>'
+    s = s.replace('</head>', fit + '</head>', 1)
+    # the website's theme script normally sets dark mode and the text colour; do it here
+    s = re.sub(r'<body(?![^>]*class=)', '<body class="dark"', s, count=1)
+    s = s.replace('</style></head>', 'body{color:#e0e4ff}</style></head>', 1)
+    s = s.replace('</body>', '<script>' + touch + '</script></body>', 1)
+    open(os.path.join(OUT, slug + '.html'), 'w', encoding='utf8').write(s)
+    index.append({'slug': slug, 'title': title, 'blurb': blurb, 'bytes': len(s)})
+json.dump(index, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
+print(json.dumps(index, indent=1))

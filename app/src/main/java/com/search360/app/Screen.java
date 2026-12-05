@@ -18,6 +18,8 @@ abstract class Screen {
     View[] actions() { return null; }
     void onShow() { }
     void onAuth() { }
+    /** Return true if the page handled Back itself (e.g. a web page going back in its history). */
+    boolean onBack() { return false; }
     void onDestroy() { alive = false; }
 
     /** Run in background; callback is skipped if the screen was closed meanwhile. */

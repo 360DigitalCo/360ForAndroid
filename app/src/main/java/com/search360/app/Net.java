@@ -117,18 +117,49 @@ final class Http {
         } catch (Exception e) { throw new java.net.ProtocolException("PATCH not supported on this device"); }
     }
 
+    /** Upper bound for one response held in memory (a web page through the viewer can be huge). */
+    static final int MAX_BODY = 12 * 1024 * 1024;
+
     static String readAll(InputStream in) throws IOException {
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
-        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-        in.close();
+        try {
+            while ((n = in.read(buf)) > 0) {
+                bo.write(buf, 0, n);
+                if (bo.size() > MAX_BODY) throw new IOException("The response was too large to load.");
+            }
+        } finally { in.close(); }
         return bo.toString("UTF-8");
     }
 
     static Resp request(String method, String url, Map<String, String> h, String body) throws IOException {
         HttpURLConnection c = open(method, url, h, body);
         try {
+            Resp r = new Resp();
+            r.code = c.getResponseCode();
+            InputStream in = r.code >= 400 ? c.getErrorStream() : c.getInputStream();
+            r.body = in == null ? "" : readAll(in);
+            return r;
+        } finally { c.disconnect(); }
+    }
+
+    /** POST raw bytes (file uploads to Supabase Storage). */
+    static Resp upload(String url, Map<String, String> h, byte[] data, String mime) throws IOException {
+        if (!url.startsWith("https://")) throw new IOException("HTTPS required");
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            c.setRequestMethod("POST");
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(120000);
+            c.setRequestProperty("User-Agent", "360App/3.1 (Android)");
+            if (h != null) for (Map.Entry<String, String> e : h.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
+            c.setRequestProperty("Content-Type", mime);
+            c.setDoOutput(true);
+            c.setFixedLengthStreamingMode(data.length);
+            OutputStream o = c.getOutputStream();
+            o.write(data);
+            o.close();
             Resp r = new Resp();
             r.code = c.getResponseCode();
             InputStream in = r.code >= 400 ? c.getErrorStream() : c.getInputStream();
@@ -218,6 +249,20 @@ final class Api {
         if (r.code >= 400 && err == null) err = Auth.firstNonEmpty(J.s(j, "message"), J.s(j, "msg"), "Request failed (" + r.code + ")");
         if (r.code >= 400 || err != null) throw new ApiError(r.code, err).at("function " + name);
         return j;
+    }
+
+    /** PostgREST RPC (a database function). Returns the raw JSON body ("" for void functions). */
+    static String rpc(String fn, JSONObject args) throws Exception {
+        Auth.refreshIfNeeded();
+        Map<String, String> h = profile(headers(true));
+        String body = (args == null ? new JSONObject() : args).toString();
+        Http.Resp r = Http.request("POST", SB + "/rest/v1/rpc/" + fn, h, body);
+        if (r.code == 401 && Auth.signedIn() && Auth.forceRefresh()) { h = profile(headers(true)); r = Http.request("POST", SB + "/rest/v1/rpc/" + fn, h, body); }
+        if (r.code >= 400) {
+            JSONObject j = parse(r.body);
+            throw new ApiError(r.code, J.s(j, "message", "Request failed (" + r.code + ")")).at("function " + fn);
+        }
+        return r.body == null ? "" : r.body.trim();
     }
 
     /** PostgREST call. `path` like "notes?select=*&order=updated_at.desc". Returns rows (empty for minimal responses). */
