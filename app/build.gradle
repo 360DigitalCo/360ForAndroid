@@ -38,6 +38,8 @@ android {
     }
 }
 
-// The native UI uses only the Android framework: no AndroidX, no WebView, no third-party libraries.
+// The UI uses only the Android framework (no AndroidX). The one library is libwebrtc, used by the native Meet screen
+// for audio/video calls (Maven Central, no Google services).
 dependencies {
+    implementation 'io.github.webrtc-sdk:android:125.6422.07'
 }

@@ -51,12 +51,17 @@ final class GamesScreen extends Screen {
 final class MeetScreen extends Screen {
     @Override String title() { return "Meet"; }
 
+    private void launch(String code) {
+        try { a.startActivity(MeetActivity.intent(a, code)); }
+        catch (Exception e) { toast("Couldn't open Meet: " + msg(e)); }
+    }
+
     @Override View build() {
         LinearLayout l = col();
         if (!Auth.signedIn()) { l.addView(AuthView.build(this, "Sign in to start or join a meeting.")); return scroll(l); }
-        l.addView(Ui.text(c, "Video meetings with your 360 account. Uses your camera and microphone.", 13, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 14));
+        l.addView(Ui.text(c, "Video and voice meetings with your 360 account, in the app. You can meet people on the website too.", 13, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 14));
         TextView start = Ui.button(c, "Start a meeting", 0);
-        start.setOnClickListener(v -> a.startActivity(MeetActivity.intent(a, null)));
+        start.setOnClickListener(v -> launch(null));
         l.addView(start);
         l.addView(Ui.label(c, "Join with a code"));
         final android.widget.EditText code = Ui.input(c, "Meeting code");
@@ -67,10 +72,10 @@ final class MeetScreen extends Screen {
         join.setOnClickListener(v -> {
             String t = code.getText().toString().trim();
             if (!t.matches("[A-Za-z0-9\\-]{3,32}")) { toast("Enter the meeting code."); return; }
-            a.startActivity(MeetActivity.intent(a, t));
+            launch(t);
         });
         l.addView(join);
-        l.addView(Ui.text(c, "Screen sharing isn't available in the app yet. The call ends when the app is closed or the screen is turned off.", 12, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 16, 0, 0));
+        l.addView(Ui.text(c, "Screen sharing isn't available in the app yet, but you can see other people's shared screens.", 12, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 16, 0, 0));
         return scroll(l);
     }
 }
