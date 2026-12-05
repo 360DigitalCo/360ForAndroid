@@ -36,8 +36,19 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      # Maven Central / the Gradle plugin portal rate-limit (HTTP 429) shared
+      # GitHub runner IPs now and then. That is a download failure, not a code
+      # error, so retry with a growing pause; already-downloaded artifacts are
+      # kept between attempts, so each retry gets further.
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then exit 0; fi
+            echo "Attempt $attempt failed; waiting before retry"
+            sleep $((attempt * 60))
+          done
+          exit 1
 
       # Nice-to-have: never fail the run (or lose the debug APK) over this.
       - name: Build release APK
