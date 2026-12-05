@@ -11,8 +11,7 @@ permissions:
 
 jobs:
   build:
-    # Pinned: ubuntu-latest moves to Ubuntu 26 on Oct 19, 2026.
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     timeout-minutes: 25
 
     steps:
