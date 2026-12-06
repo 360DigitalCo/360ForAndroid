@@ -31,6 +31,20 @@ import java.io.InputStream;
  */
 public final class GameActivity extends Activity {
     private WebView wv;
+    private TheftPad pad;
+    private long lastBack;
+
+    /** In TheftCity, Back pauses the game (Escape); pressing it again within 1.5 s leaves. */
+    @Override public void onBackPressed() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (pad != null && pad.isStarted() && now - lastBack > 1500) {
+            lastBack = now;
+            pad.js("TCTN.tap('Escape')");
+            android.widget.Toast.makeText(this, "Press Back again to leave", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        super.onBackPressed();
+    }
 
     static String readAsset(android.content.Context c, String name) throws Exception {
         try (InputStream in = c.getAssets().open(name)) {
@@ -68,6 +82,10 @@ public final class GameActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
         root.addView(wv, new FrameLayout.LayoutParams(-1, -1));
+        if ("theftcity".equals(slug)) {
+            pad = new TheftPad(this, wv);
+            root.addView(pad, new FrameLayout.LayoutParams(-1, -1));
+        }
         setContentView(root);
         try {
             wv.loadDataWithBaseURL("https://games.360-search.com/", readAsset(this, "games/" + slug + ".html"), "text/html", "UTF-8", null);

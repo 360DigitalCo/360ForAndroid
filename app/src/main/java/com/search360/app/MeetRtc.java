@@ -185,9 +185,9 @@ final class MeetRtc implements MeetSession.Media {
         private void addSlots() {
             RtpTransceiver.RtpTransceiverInit both = new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV);
             RtpTransceiver.RtpTransceiverInit recv = new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-            RtpTransceiver a = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TRACK_TYPE_AUDIO, both);
-            RtpTransceiver v = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TRACK_TYPE_VIDEO, both);
-            pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TRACK_TYPE_VIDEO, recv);
+            RtpTransceiver a = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, both);
+            RtpTransceiver v = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, both);
+            pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, recv);
             if (audioTrack != null) a.getSender().setTrack(audioTrack, false);
             if (videoTrack != null) v.getSender().setTrack(videoTrack, false);
         }
@@ -216,7 +216,7 @@ final class MeetRtc implements MeetSession.Media {
             List<RtpTransceiver> all = sortedByMid();
             RtpTransceiver audio = null, cam = null, screen = null;
             for (RtpTransceiver t : all) {
-                if (t.getMediaType() == MediaStreamTrack.MediaType.MEDIA_TRACK_TYPE_AUDIO) { if (audio == null) audio = t; }
+                if (t.getMediaType() == MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO) { if (audio == null) audio = t; }
                 else if (cam == null) cam = t; else if (screen == null) screen = t;
             }
             if (audio != null) { audio.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_RECV); if (audioTrack != null) audio.getSender().setTrack(audioTrack, false); }
@@ -238,7 +238,7 @@ final class MeetRtc implements MeetSession.Media {
             int vi = 0;
             for (RtpTransceiver t : sortedByMid()) {
                 MediaStreamTrack tr = t.getReceiver().track();
-                if (t.getMediaType() == MediaStreamTrack.MediaType.MEDIA_TRACK_TYPE_AUDIO) { if (tr != null) tr.setEnabled(true); continue; }
+                if (t.getMediaType() == MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO) { if (tr != null) tr.setEnabled(true); continue; }
                 if (tr instanceof VideoTrack) { if (vi == 0) cam = (VideoTrack) tr; else if (vi == 1) screen = (VideoTrack) tr; }
                 vi++;
             }
