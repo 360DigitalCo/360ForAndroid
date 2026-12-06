@@ -159,6 +159,7 @@ final class MeetRtc implements MeetSession.Media {
             PeerConnection.RTCConfiguration cfg = new PeerConnection.RTCConfiguration(servers);
             cfg.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
             pc = factory.createPeerConnection(cfg, this);
+            if (pc == null) { closed = true; return; }   // the library could not create a connection: leave this peer without media instead of crashing
             if (!polite) enqueue(this::makeOffer);
             else {
                 // Safety net, same as the website: if no offer arrives in 4 s, offer anyway.
@@ -213,6 +214,10 @@ final class MeetRtc implements MeetSession.Media {
 
         /** The answering side uses the transceivers the offer created, by m-line order: audio, camera, screen. */
         private void adopt() {
+            try { adoptNow(); } catch (Exception ignored) { }
+        }
+
+        private void adoptNow() {
             List<RtpTransceiver> all = sortedByMid();
             RtpTransceiver audio = null, cam = null, screen = null;
             for (RtpTransceiver t : all) {
@@ -227,13 +232,18 @@ final class MeetRtc implements MeetSession.Media {
 
         private List<RtpTransceiver> sortedByMid() {
             List<RtpTransceiver> l = new ArrayList<>();
-            for (RtpTransceiver t : pc.getTransceivers()) if (t.getMid() != null) l.add(t);
+            // copy first: the library's own list is changed on another thread while we read it
+            for (RtpTransceiver t : new ArrayList<>(pc.getTransceivers())) if (t.getMid() != null) l.add(t);
             Collections.sort(l, (x, y) -> mid(x) - mid(y));
             return l;
         }
         private int mid(RtpTransceiver t) { try { return Integer.parseInt(t.getMid()); } catch (Exception e) { return 1 << 20; } }
 
         private void refreshRemote() {
+            try { refreshRemoteNow(); } catch (Exception ignored) { }   // a peer that is closing can make the library throw; not worth a crash
+        }
+
+        private void refreshRemoteNow() {
             VideoTrack cam = null, screen = null;
             int vi = 0;
             for (RtpTransceiver t : sortedByMid()) {

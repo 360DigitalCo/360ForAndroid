@@ -712,7 +712,8 @@ public final class MeetActivity extends Activity implements MeetSession.Listener
             if (visible && r == null) {
                 r = new SurfaceViewRenderer(getContext());
                 r.setEnableHardwareScaler(true);
-                if (rtc != null) { r.init(rtc.egl.getEglBaseContext(), null); rendererInited = true; }
+                if (local) r.setZOrderMediaOverlay(true);   // the small self-view must draw over the other person's video
+                if (rtc != null) { try { r.init(rtc.egl.getEglBaseContext(), null); rendererInited = true; } catch (Exception ignored) { } }
                 r.setScalingType(fit ? RendererCommon.ScalingType.SCALE_ASPECT_FIT : RendererCommon.ScalingType.SCALE_ASPECT_FILL);
                 r.setMirror(local && mirror);
                 addView(r, 0, new FrameLayout.LayoutParams(-1, -1));
@@ -722,7 +723,7 @@ public final class MeetActivity extends Activity implements MeetSession.Listener
                 if (bound != t) {
                     if (bound != null) try { bound.removeSink(r); } catch (Exception ignored) { }
                     bound = t;
-                    if (t != null) t.addSink(r);
+                    if (t != null) { try { t.addSink(r); } catch (Exception ignored) { bound = null; } }   // the track may already be disposed
                 }
                 r.setVisibility(visible ? VISIBLE : INVISIBLE);
             }

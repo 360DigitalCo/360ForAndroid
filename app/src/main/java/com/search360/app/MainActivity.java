@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        CrashLog.install(this);
+        getWindow().getDecorView().post(new Runnable() { @Override public void run() { CrashLog.showIfAny(MainActivity.this); } });
         Store.init(this);
         Auth.init();
         Ui.init(this);
