@@ -18,10 +18,11 @@
   <target android:name="g3">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="700" android:startOffset="100" android:interpolator="@android:interpolator/overshoot">
+      <objectAnimator android:duration="1260" android:startOffset="100" android:interpolator="@android:interpolator/overshoot">
         <propertyValuesHolder android:propertyName="translateX">
           <keyframe android:fraction="0.000" android:value="-6"/>
-          <keyframe android:fraction="1.000" android:value="0"/>
+          <keyframe android:fraction="0.500" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="-6"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>
@@ -30,10 +31,11 @@
   <target android:name="g5">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="700" android:startOffset="100" android:interpolator="@android:interpolator/overshoot">
+      <objectAnimator android:duration="1260" android:startOffset="100" android:interpolator="@android:interpolator/overshoot">
         <propertyValuesHolder android:propertyName="translateX">
           <keyframe android:fraction="0.000" android:value="-6"/>
-          <keyframe android:fraction="1.000" android:value="0"/>
+          <keyframe android:fraction="0.500" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="-6"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>

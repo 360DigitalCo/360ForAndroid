@@ -17,28 +17,32 @@
   <target android:name="g0">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="translateX">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="3"/>
+          <keyframe android:fraction="0.500" android:value="3"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="translateY">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="-3"/>
+          <keyframe android:fraction="0.500" android:value="-3"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="900" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="scaleX">
           <keyframe android:fraction="0.000" android:value="1"/>
-          <keyframe android:fraction="1.000" android:value="0.8"/>
+          <keyframe android:fraction="0.500" android:value="0.8"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
         </propertyValuesHolder>
       </objectAnimator>
       <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="scaleY">
           <keyframe android:fraction="0.000" android:value="1"/>
-          <keyframe android:fraction="1.000" android:value="0.8"/>
+          <keyframe android:fraction="0.500" android:value="0.8"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>
@@ -47,16 +51,18 @@
   <target android:name="p3">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="550" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="990" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="trimPathEnd">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="1"/>
+          <keyframe android:fraction="0.500" android:value="1"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="550" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="990" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="strokeAlpha">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="1"/>
+          <keyframe android:fraction="0.500" android:value="1"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>
@@ -65,16 +71,18 @@
   <target android:name="g4">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="550" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="990" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="translateX">
           <keyframe android:fraction="0.000" android:value="-3"/>
-          <keyframe android:fraction="1.000" android:value="0"/>
+          <keyframe android:fraction="0.500" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="-3"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="550" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="990" android:startOffset="100" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="translateY">
           <keyframe android:fraction="0.000" android:value="3"/>
-          <keyframe android:fraction="1.000" android:value="0"/>
+          <keyframe android:fraction="0.500" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="3"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>

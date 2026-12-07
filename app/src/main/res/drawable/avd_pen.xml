@@ -14,17 +14,20 @@
   <target android:name="p2">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="800" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="1440" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="trimPathEnd">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="0.500" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="1"/>
+          <keyframe android:fraction="0.250" android:value="0"/>
+          <keyframe android:fraction="0.500" android:value="1"/>
+          <keyframe android:fraction="0.750" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="800" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="1440" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="strokeAlpha">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="1"/>
+          <keyframe android:fraction="0.500" android:value="1"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>

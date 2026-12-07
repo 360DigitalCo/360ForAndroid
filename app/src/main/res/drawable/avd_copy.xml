@@ -16,16 +16,18 @@
   <target android:name="g1">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="700" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
+      <objectAnimator android:duration="1260" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
         <propertyValuesHolder android:propertyName="translateY">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="-3"/>
+          <keyframe android:fraction="0.500" android:value="-3"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="700" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
+      <objectAnimator android:duration="1260" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
         <propertyValuesHolder android:propertyName="translateX">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="-3"/>
+          <keyframe android:fraction="0.500" android:value="-3"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>
@@ -34,16 +36,18 @@
   <target android:name="g3">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="700" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
+      <objectAnimator android:duration="1260" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
         <propertyValuesHolder android:propertyName="translateX">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="3"/>
+          <keyframe android:fraction="0.500" android:value="3"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
-      <objectAnimator android:duration="700" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
+      <objectAnimator android:duration="1260" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
         <propertyValuesHolder android:propertyName="translateY">
           <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="1.000" android:value="3"/>
+          <keyframe android:fraction="0.500" android:value="3"/>
+          <keyframe android:fraction="1.000" android:value="0"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>

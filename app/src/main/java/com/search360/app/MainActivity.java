@@ -175,11 +175,11 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-        boolean r = super.dispatchTouchEvent(ev);
-        if (ev.getAction() == android.view.MotionEvent.ACTION_UP) {
+        // animate on touch-down so the icon reacts the instant it is pressed, not on release
+        if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
             try { Anim.onTap(getWindow().getDecorView(), ev.getRawX(), ev.getRawY()); } catch (Exception ignored) { }
         }
-        return r;
+        return super.dispatchTouchEvent(ev);
     }
 
     void push(Screen s) {

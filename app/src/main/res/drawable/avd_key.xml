@@ -13,12 +13,15 @@
   <target android:name="root">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="600" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+      <objectAnimator android:duration="1080" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
         <propertyValuesHolder android:propertyName="rotation">
           <keyframe android:fraction="0.000" android:value="-3"/>
-          <keyframe android:fraction="0.600" android:value="-33"/>
-          <keyframe android:fraction="0.800" android:value="-25"/>
-          <keyframe android:fraction="1.000" android:value="-28"/>
+          <keyframe android:fraction="0.300" android:value="-33"/>
+          <keyframe android:fraction="0.400" android:value="-25"/>
+          <keyframe android:fraction="0.500" android:value="-28"/>
+          <keyframe android:fraction="0.600" android:value="-25"/>
+          <keyframe android:fraction="0.700" android:value="-33"/>
+          <keyframe android:fraction="1.000" android:value="-3"/>
         </propertyValuesHolder>
       </objectAnimator>
       </set>

@@ -59,6 +59,7 @@ final class Ui {
     /** Surface style from the web: standard, wide, gallium or zerog (sun side applies to Zero-G). */
     static String style = "standard";
     static boolean sunLeft;
+    static int screenW, screenH;
     static boolean glass() { return !style.equals("standard"); }
     /** Fresh backdrop drawable for a screen background. */
     static Drawable backdrop() { return glass() ? new Backdrop(style, dark, sunLeft) : new android.graphics.drawable.ColorDrawable(BG); }
@@ -73,6 +74,7 @@ final class Ui {
         String ak = Store.get("accent", "ocean");
         for (String[] t : ACCENTS) if (t[0].equals(ak)) { ACC = 0xFF000000 | Integer.parseInt(t[2], 16); ACC2 = 0xFF000000 | Integer.parseInt(t[3], 16); }
         density = c.getResources().getDisplayMetrics().density;
+        screenW = c.getResources().getDisplayMetrics().widthPixels; screenH = c.getResources().getDisplayMetrics().heightPixels;
         String t = Store.get("theme", "system");
         boolean sys = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         dark = t.equals("dark") || (t.equals("system") && sys);
@@ -94,18 +96,12 @@ final class Ui {
     static int dp(float v) { return Math.round(v * density); }
 
     static GradientDrawable shape(int fill, float radiusDp, int stroke) {
-        GradientDrawable g = new GradientDrawable();
         int a = fill >>> 24;
-        if (style.equals("zerog") && a > 0 && a < 0xF0) {
-            // liquid glass: a bright specular edge fading through the thin tint into a cool refracted tail
-            int hi = dark ? 0x66C8D4FF : 0x99FFFFFF;
-            int tail = dark ? 0x4D5A3CB4 : 0x4D8C9BFF;
-            g.setOrientation(GradientDrawable.Orientation.TL_BR);
-            g.setColors(new int[]{hi, fill, fill, tail});
-            g.setGradientType(GradientDrawable.LINEAR_GRADIENT);
-        } else g.setColor(fill);
+        if (style.equals("zerog") && a > 0 && a < 0xF0 && screenW > 0) return new Glass(fill, dp(radiusDp), dark);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
         g.setCornerRadius(dp(radiusDp));
-        if (stroke != 0) g.setStroke(Math.max(1, dp(style.equals("zerog") && a > 0 && a < 0xF0 ? 1.5f : 1)), stroke);
+        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
     }
     static Drawable ripple(Drawable bg) {

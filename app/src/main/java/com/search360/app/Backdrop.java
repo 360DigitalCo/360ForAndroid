@@ -20,9 +20,14 @@ final class Backdrop extends Drawable {
     private final String style;
     private final boolean dark, sunLeft;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float unit;
     private float[] stars;   // x, y, r, alpha (all 0..1 except r in dp)
 
-    Backdrop(String style, boolean dark, boolean sunLeft) {
+    Backdrop(String style, boolean dark, boolean sunLeft) { this(style, dark, sunLeft, Ui.density); }
+
+    /** unit: pixels per dp for stars and the sun (smaller for the low-res frost copy). */
+    Backdrop(String style, boolean dark, boolean sunLeft, float unit) {
+        this.unit = unit;
         this.style = style; this.dark = dark; this.sunLeft = sunLeft;
         if (style.equals("zerog")) {
             Random r = new Random(360);
@@ -83,13 +88,13 @@ final class Backdrop extends Drawable {
                 blob(cv, b, .55f, .45f, .45f, .40f, dark ? rgba(180, 60, 170, .20) : rgba(255, 190, 230, .35));
                 for (int i = 0; i < stars.length; i += 4) {
                     p.setColor(rgba(255, 255, 255, stars[i + 3] * (dark ? 1 : .55)));
-                    cv.drawCircle(b.left + stars[i] * b.width(), b.top + stars[i + 1] * b.height(), stars[i + 2] * Ui.density, p);
+                    cv.drawCircle(b.left + stars[i] * b.width(), b.top + stars[i + 1] * b.height(), stars[i + 2] * unit, p);
                 }
                 // the sun, on the chosen side
                 float sx = sunLeft ? .12f : .88f, sy = .08f;
                 blob(cv, b, sx, sy, .62f, .40f, rgba(255, 214, 140, dark ? .30 : .45));
                 p.setColor(0xFFFFF1C2);
-                cv.drawCircle(b.left + sx * b.width(), b.top + sy * b.height(), 16 * Ui.density, p);
+                cv.drawCircle(b.left + sx * b.width(), b.top + sy * b.height(), 16 * unit, p);
                 break;
         }
     }
