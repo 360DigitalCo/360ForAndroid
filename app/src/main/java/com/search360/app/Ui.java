@@ -55,6 +55,12 @@ final class Ui {
     static float density = 1f;
     static boolean dark;
     static int BG, CARD, TXT, MUT, LINE;
+    /** Surface style from the web: standard, wide, gallium or zerog (sun side applies to Zero-G). */
+    static String style = "standard";
+    static boolean sunLeft;
+    static boolean glass() { return !style.equals("standard"); }
+    /** Fresh backdrop drawable for a screen background. */
+    static Drawable backdrop() { return glass() ? new Backdrop(style, dark, sunLeft) : new android.graphics.drawable.ColorDrawable(BG); }
 
     /** The web's six accent themes: {key, label, accent, accent2}. */
     static final String[][] ACCENTS = {
@@ -71,6 +77,17 @@ final class Ui {
         dark = t.equals("dark") || (t.equals("system") && sys);
         if (dark) { BG = 0xFF0B0F1A; CARD = 0xFF141A2A; TXT = 0xFFEEF0F5; MUT = 0xFF9AA3B5; LINE = 0x1AFFFFFF; }
         else { BG = 0xFFF4F5F8; CARD = 0xFFFFFFFF; TXT = 0xFF111827; MUT = 0xFF6B7280; LINE = 0x1A0F172A; }
+        style = Store.get("surface", "standard");
+        sunLeft = Store.get("zg_sun", "right").equals("left");
+        if (style.equals("wide")) {
+            if (dark) { BG = 0xFF0A0F1E; CARD = 0x610A0F23; LINE = 0x29FFFFFF; } else { BG = 0xFFEEF3FB; CARD = 0x85FFFFFF; LINE = 0x61FFFFFF; }
+        } else if (style.equals("gallium")) {
+            if (dark) { BG = 0xFF0B1020; CARD = 0x85161E34; TXT = 0xFFF5F8FF; LINE = 0x40D5E2FF; MUT = 0xFFA9B4CC; }
+            else { BG = 0xFFDCE7F7; CARD = 0x94FFFFFF; TXT = 0xFF172036; LINE = 0xA0FFFFFF; MUT = 0xFF55627D; }
+        } else if (style.equals("zerog")) {
+            if (dark) { BG = 0xFF070A24; CARD = 0x380F1446; TXT = 0xFFE8EAFF; LINE = 0x99C8D4FF; MUT = 0xFFB4BDEB; }
+            else { BG = 0xFFC4CDFB; CARD = 0x47FFFFFF; TXT = 0xFF1B1E4B; LINE = 0xF2FFFFFF; MUT = 0xFF4A4F8A; }
+        }
     }
 
     static int dp(float v) { return Math.round(v * density); }

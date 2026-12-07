@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(flags);
 
         LinearLayout root = Ui.vbox(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(Ui.backdrop());
         root.setFitsSystemWindows(true);
         root.addView(topBar(), Ui.lp(Ui.MATCH, Ui.WRAP));
         FrameLayout stage = new FrameLayout(this);
@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
     void push(Screen s) {
         s.attach(this);
         LinearLayout page = Ui.vbox(this);
-        page.setBackgroundColor(Ui.BG);
+        page.setBackground(Ui.backdrop());
         page.setClickable(true);     // swallow touches so nothing leaks to the tab below
         LinearLayout head = Ui.hbox(this);
         head.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(12), Ui.dp(8));

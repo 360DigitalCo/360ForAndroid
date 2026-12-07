@@ -347,7 +347,26 @@ public final class MeetActivity extends Activity implements MeetSession.Listener
             refreshStage();
         });
     }
-    @Override public void onConnection(String peerId, String state) { }
+    /** ICE progress and setup errors per peer; shown next to the person's name until the connection is up. */
+    private final java.util.Map<String, String> conn = new java.util.concurrent.ConcurrentHashMap<>();
+    @Override public void onConnection(final String peerId, final String state) {
+        final String old = conn.put(peerId, state);
+        ui.post(() -> {
+            if ("FAILED".equals(state) && !state.equals(old)) Popup.toast(this, "Couldn't connect directly to the other person. Their network may block it.");
+            refreshStage();
+        });
+    }
+    private String connNote(String peerId) {
+        String s = conn.get(peerId);
+        if (s == null) return " \u00B7 connecting";
+        if (s.startsWith("ERROR")) return " \u00B7 " + (s.length() > 60 ? s.substring(0, 60) : s).toLowerCase(java.util.Locale.US);
+        switch (s) {
+            case "CONNECTED": case "COMPLETED": return "";
+            case "FAILED": return " \u00B7 connection failed";
+            case "DISCONNECTED": return " \u00B7 reconnecting";
+            default: return " \u00B7 connecting";
+        }
+    }
 
     /* ───────────── the call ───────────── */
     private void enterCall() {
@@ -475,7 +494,7 @@ public final class MeetActivity extends Activity implements MeetSession.Listener
             Tile t = tiles.get(p.id);
             if (t == null) { t = new Tile(this, false); tiles.put(p.id, t); }
             want.add(p.id);
-            t.setName(p.name + (p.isHost ? " (host)" : ""));
+            t.setName(p.name + (p.isHost ? " (host)" : "") + connNote(p.id));
             t.setMuted(!p.audio);
             t.bind(tr == null ? null : tr[0], p.video, false);
             camTiles.add(t);

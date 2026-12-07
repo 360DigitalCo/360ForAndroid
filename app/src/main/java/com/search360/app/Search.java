@@ -80,6 +80,34 @@ final class Rows {
         if (o.has("rating") && !o.isNull("rating") && !String.valueOf(o.opt("rating")).isEmpty())
             meta += (meta.isEmpty() ? "" : "  \u2022  ") + o.opt("rating") + " stars" + (J.s(o, "reviews").isEmpty() ? "" : " (" + J.s(o, "reviews") + ")");
         if (!meta.isEmpty()) b.addView(Ui.text(s.c, meta, 12, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 3, 0, 0));
+        if (J.s(o, "provider").equals("ebay") && !J.s(o, "productId").isEmpty()) {
+            final TextView btn = Ui.chip(s.c, "Product details", false);
+            final TextView out = Ui.text(s.c, "", 12.5f, Ui.TXT, false);
+            out.setVisibility(View.GONE);
+            btn.setOnClickListener(v -> {
+                btn.setEnabled(false); btn.setText("Loading\u2026");
+                out.setVisibility(View.VISIBLE); out.setText("Loading product details\u2026");
+                s.async(() -> Api.fn("search-beta", "POST", null, new JSONObject().put("tab", "product-details").put("product_id", J.s(o, "productId"))), (j, e) -> {
+                    JSONObject it = j == null ? null : j.optJSONObject("product_details");
+                    if (e != null || it == null) { out.setText(e != null ? Screen.msg(e) : "Product details are unavailable."); btn.setEnabled(true); btn.setText("Try product details again"); return; }
+                    StringBuilder sb = new StringBuilder();
+                    String price = J.s(it, "price"), cond = J.s(it, "condition");
+                    sb.append(price); if (!cond.isEmpty()) sb.append(price.isEmpty() ? "" : " \u00B7 ").append(cond);
+                    if (!J.s(it, "seller").isEmpty()) sb.append("\nSeller: ").append(J.s(it, "seller"));
+                    if (!J.s(it, "brand").isEmpty()) sb.append("\nBrand: ").append(J.s(it, "brand"));
+                    String d = J.s(it, "description"); if (d.length() > 700) d = d.substring(0, 700);
+                    if (!d.isEmpty()) sb.append("\n\n").append(d);
+                    JSONArray f = it.optJSONArray("features");
+                    for (int i = 0; f != null && i < f.length(); i++) sb.append("\n\u2022 ").append(f.optString(i));
+                    out.setText(sb.toString().trim());
+                    btn.setVisibility(View.GONE);
+                    final String link = J.s(it, "link");
+                    if (!link.isEmpty()) { out.setText(out.getText() + "\n\nOpen on eBay"); out.setOnClickListener(x -> s.a.openExternal(link)); }
+                });
+            });
+            b.addView(btn, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 8, 0, 0));
+            b.addView(out, Ui.lp(Ui.MATCH, Ui.WRAP, 0, 8, 0, 0));
+        }
         r.addView(b, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
         r.setOnClickListener(v -> { if (!J.s(o, "url").isEmpty()) s.a.push(new ReaderScreen(J.s(o, "url"), J.s(o, "title"))); });
         return r;
@@ -406,15 +434,47 @@ final class SearchScreen extends Screen {
         } else if (query.isEmpty()) box.requestFocus();
     }
 
+    /** Web search v4.0 uses the search-beta metasearch function; images and videos (and any failure) fall back to the original one. */
+    static JSONObject edge(JSONObject body) throws Exception {
+        String tab = body.optString("tab", "web");
+        if (tab.equals("web") || tab.equals("news") || tab.equals("shopping")) {
+            try { return Api.fn("search-beta", "POST", null, body); } catch (Exception first) {
+                if (first instanceof java.net.UnknownHostException || first instanceof java.net.SocketTimeoutException) throw first;
+            }
+        }
+        return Api.fn("search", "POST", null, body);
+    }
+
     private void suggest(final String q) {
         async(() -> Api.fn("autocomplete", "GET", "q=" + Http.enc(q), null), (j, e) -> {
             sugg.removeAllViews();
             if (e != null || j == null || !box.getText().toString().trim().equals(q)) return;
             List<String> list = suggestionsOf(j);
-            if (list.isEmpty()) return;
+            JSONArray ents = j.optJSONArray("entities");
+            if (list.isEmpty() && (ents == null || ents.length() == 0)) return;
             LinearLayout box2 = Ui.vbox(c);
             box2.setBackground(Ui.shape(Ui.CARD, 12, Ui.LINE));
             box2.setLayoutParams(Ui.lp(Ui.MATCH, Ui.WRAP, 0, 0, 0, 10));
+            // verified entity previews (Wikipedia/Wikidata, thumbnail required) shown first, like the website
+            for (int i = 0; ents != null && i < ents.length() && i < 3; i++) {
+                final JSONObject en = ents.optJSONObject(i);
+                if (en == null || J.s(en, "title").isEmpty()) continue;
+                LinearLayout row = Ui.hbox(c);
+                row.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+                row.setBackground(Ui.ripple(null)); row.setClickable(true);
+                if (!J.s(en, "thumbnail").isEmpty()) {
+                    ImageView iv = Rows.thumb(this, J.s(en, "thumbnail"), 44);
+                    ((LinearLayout.LayoutParams) iv.getLayoutParams()).setMargins(0, 0, Ui.dp(12), 0);
+                    row.addView(iv);
+                }
+                LinearLayout tb = Ui.vbox(c);
+                tb.addView(Ui.text(c, J.s(en, "title"), 14.5f, Ui.TXT, true));
+                String ds = J.s(en, "description");
+                if (!ds.isEmpty()) tb.addView(Rows.clamp(Ui.text(c, ds, 12.5f, Ui.MUT, false), 2));
+                row.addView(tb, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+                row.setOnClickListener(v -> { suppressSugg = true; box.setText(J.s(en, "title")); suppressSugg = false; run(J.s(en, "title")); });
+                box2.addView(row);
+            }
             for (final String s : list.subList(0, Math.min(6, list.size()))) {
                 LinearLayout row = Ui.hbox(c);
                 row.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12));
@@ -475,7 +535,7 @@ final class SearchScreen extends Screen {
             else webError = e;
             webArrived(my);
         });
-        async(() -> Api.fn("search", "POST", null, new JSONObject().put("q", q).put("tab", "web").put("safe", Store.get("safe", "moderate"))), (j, e) -> {
+        async(() -> edge(new JSONObject().put("q", q).put("tab", "web").put("safe", Store.get("safe", "moderate"))), (j, e) -> {
             if (my != token) return;
             edgeDone = true;
             if (j != null) {
@@ -566,7 +626,7 @@ final class SearchScreen extends Screen {
     }
 
     private void articles(final String q, final String key, final int my) {
-        async(() -> Api.fn("search", "POST", null, new JSONObject().put("q", q).put("tab", key)), (j, e) -> {
+        async(() -> edge(new JSONObject().put("q", q).put("tab", key)), (j, e) -> {
             if (my != token) return;
             results.removeAllViews();
             if (e != null) { results.addView(Ui.state(c, "alert", "Couldn't load results", msg(e))); return; }
@@ -577,7 +637,7 @@ final class SearchScreen extends Screen {
     }
 
     private void shopping(final String q, final int my) {
-        async(() -> Api.fn("search", "POST", null, new JSONObject().put("q", q).put("tab", "shopping")), (j, e) -> {
+        async(() -> edge(new JSONObject().put("q", q).put("tab", "shopping")), (j, e) -> {
             if (my != token) return;
             results.removeAllViews();
             if (e != null) { results.addView(Ui.state(c, "alert", "Couldn't load results", msg(e))); return; }

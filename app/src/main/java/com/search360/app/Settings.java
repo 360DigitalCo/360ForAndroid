@@ -48,6 +48,14 @@ final class SettingsScreen extends Screen {
         l.addView(Ui.label(c, "Appearance"));
         l.addView(seg(new String[][]{{"system", "System"}, {"light", "Light"}, {"dark", "Dark"}}, Store.get("theme", "system"), v -> { Store.put("theme", v); a.recreate(); }));
 
+        l.addView(Ui.label(c, "Surface style"));
+        l.addView(seg(new String[][]{{"standard", "Standard"}, {"wide", "360 Wide"}, {"gallium", "Gallium"}, {"zerog", "Zero-G"}}, Store.get("surface", "standard"), v -> { Store.put("surface", v); a.recreate(); }));
+        l.addView(Ui.text(c, "Glass looks from the website. Translucent cards over a painted backdrop; background blur is not available in the native app.", 11.5f, Ui.MUT, false));
+        if (Ui.style.equals("zerog")) {
+            l.addView(Ui.label(c, "Zero-G sun side"));
+            l.addView(seg(new String[][]{{"left", "Left"}, {"right", "Right"}}, Store.get("zg_sun", "right"), v -> { Store.put("zg_sun", v); a.recreate(); }));
+        }
+
         l.addView(Ui.label(c, "Color theme"));
         final LinearLayout sw = Ui.hbox(c);
         sw.setLayoutParams(Ui.lp(Ui.MATCH, Ui.WRAP, 0, 0, 0, 8));

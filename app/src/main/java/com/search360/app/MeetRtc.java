@@ -1,6 +1,7 @@
 package com.search360.app;
 
 import android.content.Context;
+import android.util.Log;
 
 import org.json.JSONObject;
 import org.webrtc.AudioSource;
@@ -168,6 +169,12 @@ final class MeetRtc implements MeetSession.Media {
             }
         }
 
+        /** Setup problems used to be swallowed silently; report them (logcat + the person's tile) so a stalled call can be diagnosed. */
+        private void err(String where, String e) {
+            Log.w("MeetRtc", peerId + " " + where + ": " + e);
+            ev.onConnection(peerId, "ERROR " + where + ": " + e);
+        }
+
         /* serialised processing, like the website's per-peer promise chain */
         private void enqueue(Task t) {
             synchronized (queue) { queue.add(t); if (busy) return; busy = true; }
@@ -201,10 +208,10 @@ final class MeetRtc implements MeetSession.Media {
                 @Override public void onCreateSuccess(final SessionDescription d) {
                     pc.setLocalDescription(new Sdp() {
                         @Override public void onSetSuccess() { sendDesc("offer", d); initialDone = true; makingOffer = false; done.run(); }
-                        @Override void fail(String e) { makingOffer = false; done.run(); }
+                        @Override void fail(String e) { err("set local offer", e); makingOffer = false; done.run(); }
                     }, d);
                 }
-                @Override void fail(String e) { makingOffer = false; done.run(); }
+                @Override void fail(String e) { err("create offer", e); makingOffer = false; done.run(); }
             }, new MediaConstraints());
         }
 
@@ -271,7 +278,7 @@ final class MeetRtc implements MeetSession.Media {
                     // polite side yields: roll back our own offer, then take theirs
                     pc.setLocalDescription(new Sdp() {
                         @Override public void onSetSuccess() { applyRemote(desc, true, done); }
-                        @Override void fail(String e) { applyRemote(desc, true, done); }
+                        @Override void fail(String e) { err("rollback", e); applyRemote(desc, true, done); }
                     }, new SessionDescription(SessionDescription.Type.ROLLBACK, ""));
                 } else applyRemote(desc, isOffer, done);
             } else if (type.equals("ice")) {
@@ -294,13 +301,13 @@ final class MeetRtc implements MeetSession.Media {
                         @Override public void onCreateSuccess(final SessionDescription a) {
                             pc.setLocalDescription(new Sdp() {
                                 @Override public void onSetSuccess() { sendDesc("answer", a); initialDone = true; done.run(); }
-                                @Override void fail(String e) { done.run(); }
+                                @Override void fail(String e) { err("set local answer", e); done.run(); }
                             }, a);
                         }
-                        @Override void fail(String e) { done.run(); }
+                        @Override void fail(String e) { err("create answer", e); done.run(); }
                     }, new MediaConstraints());
                 }
-                @Override void fail(String e) { done.run(); }
+                @Override void fail(String e) { err("set remote " + (isOffer ? "offer" : "answer"), e); done.run(); }
             }, desc);
         }
 
@@ -318,6 +325,7 @@ final class MeetRtc implements MeetSession.Media {
         }
         @Override public void onTrack(RtpTransceiver t) { if (!closed) refreshRemote(); }
         @Override public void onIceConnectionChange(PeerConnection.IceConnectionState s) {
+            Log.i("MeetRtc", peerId + " ice " + s.name());
             ev.onConnection(peerId, s.name());
             if (s == PeerConnection.IceConnectionState.FAILED && !closed && initialDone) { try { pc.restartIce(); } catch (Exception ignored) { } }
         }
@@ -325,7 +333,7 @@ final class MeetRtc implements MeetSession.Media {
             if (closed || !initialDone) return;
             enqueue(d -> { if (!closed && pc.signalingState() == PeerConnection.SignalingState.STABLE) makeOffer(d); else d.run(); });
         }
-        @Override public void onSignalingChange(PeerConnection.SignalingState s) { }
+        @Override public void onSignalingChange(PeerConnection.SignalingState s) { Log.i("MeetRtc", peerId + " signaling " + s.name()); }
         @Override public void onIceConnectionReceivingChange(boolean b) { }
         @Override public void onIceGatheringChange(PeerConnection.IceGatheringState s) { }
         @Override public void onIceCandidatesRemoved(IceCandidate[] c) { }

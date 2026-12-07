@@ -144,6 +144,27 @@ final class Http {
         } finally { c.disconnect(); }
     }
 
+    static final class Bin { int code; byte[] data = new byte[0]; String type = ""; String error = ""; }
+
+    /** Binary response (audio from the speech service). Errors keep their JSON text in `error`. */
+    static Bin binary(String method, String url, Map<String, String> h, String body) throws IOException {
+        HttpURLConnection c = open(method, url, h, body, 60000);
+        try {
+            Bin r = new Bin();
+            r.code = c.getResponseCode();
+            r.type = c.getContentType() == null ? "" : c.getContentType();
+            InputStream in = r.code >= 400 ? c.getErrorStream() : c.getInputStream();
+            if (in == null) return r;
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int k;
+            try { while ((k = in.read(buf)) > 0) { bo.write(buf, 0, k); if (bo.size() > MAX_BODY) throw new IOException("The audio was too large."); } } finally { in.close(); }
+            if (r.code >= 400 || !r.type.toLowerCase(java.util.Locale.US).startsWith("audio/")) r.error = bo.toString("UTF-8");
+            else r.data = bo.toByteArray();
+            return r;
+        } finally { c.disconnect(); }
+    }
+
     /** POST raw bytes (file uploads to Supabase Storage). */
     static Resp upload(String url, Map<String, String> h, byte[] data, String mime) throws IOException {
         if (!url.startsWith("https://")) throw new IOException("HTTPS required");
