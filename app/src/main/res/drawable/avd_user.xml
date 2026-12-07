@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from lucide-animated (MIT, pqoqubbw) / Lucide (ISC). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+      <group android:name="root" android:pivotX="12" android:pivotY="12">
+        <group android:name="g1" android:pivotX="12" android:pivotY="12">
+          <path android:name="p0" android:pathData="M7 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="1"/>
+        </group>
+        <path android:name="p2" android:pathData="M20 21a8 8 0 0 0-16 0" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="1"/>
+      </group>
+    </vector>
+  </aapt:attr>
+  <target android:name="p0">
+    <aapt:attr name="android:animation">
+      <set android:ordering="together">
+      <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="trimPathEnd">
+          <keyframe android:fraction="0.000" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="g1">
+    <aapt:attr name="android:animation">
+      <set android:ordering="together">
+      <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="scaleX">
+          <keyframe android:fraction="0.000" android:value="0.5"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      <objectAnimator android:duration="500" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="scaleY">
+          <keyframe android:fraction="0.000" android:value="0.5"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="p2">
+    <aapt:attr name="android:animation">
+      <set android:ordering="together">
+      <objectAnimator android:duration="400" android:startOffset="200" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="trimPathEnd">
+          <keyframe android:fraction="0.000" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      <objectAnimator android:duration="400" android:startOffset="200" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="strokeAlpha">
+          <keyframe android:fraction="0.000" android:value="0"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      </set>
+    </aapt:attr>
+  </target>
+</animated-vector>

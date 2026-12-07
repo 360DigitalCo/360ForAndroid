@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from lucide-animated (MIT, pqoqubbw) / Lucide (ISC). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+      <group android:name="root" android:pivotX="12" android:pivotY="12">
+        <path android:name="p0" android:pathData="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+      </group>
+    </vector>
+  </aapt:attr>
+  <target android:name="root">
+    <aapt:attr name="android:animation">
+      <set android:ordering="together">
+      <objectAnimator android:duration="450" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="scaleX">
+          <keyframe android:fraction="0.000" android:value="1"/>
+          <keyframe android:fraction="0.500" android:value="1.08"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      <objectAnimator android:duration="450" android:startOffset="0" android:interpolator="@android:interpolator/fast_out_slow_in">
+        <propertyValuesHolder android:propertyName="scaleY">
+          <keyframe android:fraction="0.000" android:value="1"/>
+          <keyframe android:fraction="0.500" android:value="1.08"/>
+          <keyframe android:fraction="1.000" android:value="1"/>
+        </propertyValuesHolder>
+      </objectAnimator>
+      </set>
+    </aapt:attr>
+  </target>
+</animated-vector>

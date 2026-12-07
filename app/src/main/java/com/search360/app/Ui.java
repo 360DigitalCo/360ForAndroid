@@ -39,7 +39,8 @@ final class Icons {
         return d;
     }
     static ImageView view(Context c, String name, int sizeDp, int color) {
-        ImageView v = new ImageView(c);
+        IconView v = new IconView(c, name);
+        v.color = color;
         v.setImageDrawable(drawable(c, name, color));
         v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(sizeDp), Ui.dp(sizeDp)));
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -94,9 +95,17 @@ final class Ui {
 
     static GradientDrawable shape(int fill, float radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
+        int a = fill >>> 24;
+        if (style.equals("zerog") && a > 0 && a < 0xF0) {
+            // liquid glass: a bright specular edge fading through the thin tint into a cool refracted tail
+            int hi = dark ? 0x66C8D4FF : 0x99FFFFFF;
+            int tail = dark ? 0x4D5A3CB4 : 0x4D8C9BFF;
+            g.setOrientation(GradientDrawable.Orientation.TL_BR);
+            g.setColors(new int[]{hi, fill, fill, tail});
+            g.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+        } else g.setColor(fill);
         g.setCornerRadius(dp(radiusDp));
-        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
+        if (stroke != 0) g.setStroke(Math.max(1, dp(style.equals("zerog") && a > 0 && a < 0xF0 ? 1.5f : 1)), stroke);
         return g;
     }
     static Drawable ripple(Drawable bg) {

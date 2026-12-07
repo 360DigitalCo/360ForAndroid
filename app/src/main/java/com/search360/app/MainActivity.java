@@ -174,6 +174,14 @@ public class MainActivity extends Activity {
         tabs[i].onShow();
     }
 
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        boolean r = super.dispatchTouchEvent(ev);
+        if (ev.getAction() == android.view.MotionEvent.ACTION_UP) {
+            try { Anim.onTap(getWindow().getDecorView(), ev.getRawX(), ev.getRawY()); } catch (Exception ignored) { }
+        }
+        return r;
+    }
+
     void push(Screen s) {
         s.attach(this);
         LinearLayout page = Ui.vbox(this);
