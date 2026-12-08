@@ -130,6 +130,7 @@ public class MainActivity extends Activity {
             TextView t = Ui.text(this, TAB_LABELS[i], 10.5f, Ui.MUT, true);
             it.addView(t, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 2, 0, 0));
             it.setOnClickListener(v -> selectTab(idx));
+            Ui.pressable(it);
             nav.addView(it, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
             navItems[i] = it;
         }
@@ -163,6 +164,8 @@ public class MainActivity extends Activity {
             tabViews[i] = tabs[i].build();
             tabHost.addView(tabViews[i], new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         }
+        View prevShown = null;
+        for (int k = 0; k < 5; k++) if (tabViews[k] != null && tabViews[k].getVisibility() == View.VISIBLE && k != i) prevShown = tabViews[k];
         for (int k = 0; k < 5; k++) {
             if (tabViews[k] != null) tabViews[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
             boolean on = k == i;
@@ -170,6 +173,7 @@ public class MainActivity extends Activity {
             ((ImageView) ((FrameLayout) it.getChildAt(0)).getChildAt(0)).setColorFilter(on ? Ui.ACC : Ui.MUT, android.graphics.PorterDuff.Mode.SRC_IN);
             ((TextView) it.getChildAt(1)).setTextColor(on ? Ui.ACC : Ui.MUT);
         }
+        if (prevShown != null) { tabViews[i].setAlpha(0f); tabViews[i].setTranslationY(Ui.dp(8)); tabViews[i].animate().alpha(1f).translationY(0).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); }
         hideKeyboard();
         tabs[i].onShow();
     }
@@ -204,15 +208,24 @@ public class MainActivity extends Activity {
         View body = s.build();
         page.addView(body, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
         pageLayer.addView(page, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+        page.setAlpha(0f); page.setTranslationX(Ui.dp(36));
+        page.animate().alpha(1f).translationX(0).setDuration(230).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
         pages.add(s); pageViews.add(page);
         s.onShow();
     }
 
-    void popPage() {
+    void popPage() { popPage(false); }
+
+    /** animate: slide the page out to the right before removing it (used by Back). */
+    void popPage(boolean animate) {
         if (pages.isEmpty()) return;
         Screen s = pages.remove(pages.size() - 1);
-        View v = pageViews.remove(pageViews.size() - 1);
-        pageLayer.removeView(v);
+        final View v = pageViews.remove(pageViews.size() - 1);
+        if (animate) {
+            v.setClickable(false);
+            v.animate().alpha(0f).translationX(Ui.dp(36)).setDuration(170).setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> pageLayer.removeView(v)).start();
+        } else pageLayer.removeView(v);
         s.onDestroy();
     }
 
@@ -220,7 +233,7 @@ public class MainActivity extends Activity {
         hideKeyboard();
         if (!pages.isEmpty()) {
             if (pages.get(pages.size() - 1).onBack()) return;
-            popPage();
+            popPage(true);
             return;
         }
         if (tab != 0) { selectTab(0); return; }

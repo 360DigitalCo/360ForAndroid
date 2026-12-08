@@ -112,6 +112,8 @@ final class Popup extends Dialog {
                 card.addView(bar, Ui.lp(Ui.MATCH, Ui.WRAP, 0, 8, 0, 0));
             } else card.setPadding(Ui.dp(20), Ui.dp(20), Ui.dp(20), Ui.dp(14));
             d.setContentView(card);
+            final View cardRef = card;
+            d.setOnShowListener(x -> { cardRef.setAlpha(0f); cardRef.setScaleX(.92f); cardRef.setScaleY(.92f); cardRef.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(190).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start(); });
             if (cancelCb != null) d.setOnCancelListener(cancelCb);
             Window w = d.getWindow();
             if (w != null) {
@@ -155,9 +157,9 @@ final class Popup extends Dialog {
         t.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         lp.bottomMargin = Ui.dp(88); lp.leftMargin = lp.rightMargin = Ui.dp(24);
-        t.setAlpha(0f);
+        t.setAlpha(0f); t.setTranslationY(Ui.dp(14));
         root.addView(t, lp);
-        t.animate().alpha(1f).setDuration(160).start();
+        t.animate().alpha(1f).translationY(0).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         current = t;
         final View me = t;
         H.postDelayed(() -> me.animate().alpha(0f).setDuration(220).withEndAction(() -> {

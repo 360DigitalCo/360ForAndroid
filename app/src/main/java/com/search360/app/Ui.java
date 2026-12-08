@@ -32,7 +32,9 @@ final class Store {
 /** Vector-drawable icons (res/drawable/ic_*.xml), tinted at runtime. */
 final class Icons {
     static Drawable drawable(Context c, String name, int color) {
-        int id = c.getResources().getIdentifier("ic_" + name.replace('-', '_'), "drawable", c.getPackageName());
+        // the animated icon's first frame is the resting icon, so what you see never changes when it plays
+        int id = c.getResources().getIdentifier("avd_" + name.replace('-', '_'), "drawable", c.getPackageName());
+        if (id == 0) id = c.getResources().getIdentifier("ic_" + name.replace('-', '_'), "drawable", c.getPackageName());
         if (id == 0) id = c.getResources().getIdentifier("ic_alert", "drawable", c.getPackageName());
         Drawable d = c.getResources().getDrawable(id, c.getTheme()).mutate();
         if (color != 0) d.setColorFilter(color, PorterDuff.Mode.SRC_IN);
@@ -95,6 +97,22 @@ final class Ui {
 
     static int dp(float v) { return Math.round(v * density); }
 
+    /** Springy press feedback: shrink slightly while a finger is down, settle back with a small overshoot. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    static <T extends View> T pressable(T v) {
+        v.setOnTouchListener((x, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    x.animate().scaleX(.95f).scaleY(.95f).setDuration(90).setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); break;
+                case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL:
+                    x.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start(); break;
+                default: break;
+            }
+            return false;
+        });
+        return v;
+    }
+
     static GradientDrawable shape(int fill, float radiusDp, int stroke) {
         int a = fill >>> 24;
         if (style.equals("zerog") && a > 0 && a < 0xF0 && screenW > 0) return new Glass(fill, dp(radiusDp), dark);
@@ -152,7 +170,7 @@ final class Ui {
         t.setBackground(ripple(bg));
         t.setClickable(true);
         t.setLayoutParams(lp(MATCH, WRAP, 0, 0, 0, 10));
-        return t;
+        return pressable(t);
     }
     static TextView chip(Context c, String label, boolean on) {
         TextView t = text(c, label, 13, on ? 0xFFFFFFFF : TXT, true);
@@ -160,7 +178,7 @@ final class Ui {
         t.setBackground(ripple(on ? shape(ACC, 20, 0) : shape(CARD, 20, LINE)));
         t.setClickable(true);
         t.setLayoutParams(lp(WRAP, WRAP, 0, 0, 8, 0));
-        return t;
+        return pressable(t);
     }
     static EditText input(Context c, String hint) {
         EditText e = new EditText(c);
@@ -187,7 +205,7 @@ final class Ui {
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER);
         f.addView(i, p);
         f.setLayoutParams(lp(dp(38), dp(38), 4, 0, 0, 0));
-        return f;
+        return pressable(f);
     }
 
     static View loading(Context c) {

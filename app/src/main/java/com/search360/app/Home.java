@@ -137,6 +137,9 @@ final class Tiles {
             TextView t = Ui.text(c, TOOLS[i][0], 11, Ui.TXT, true);
             t.setGravity(Gravity.CENTER);
             cell.addView(t, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 7, 0, 0));
+            Ui.pressable(box);
+            cell.setAlpha(0f); cell.setTranslationY(Ui.dp(14));
+            cell.animate().alpha(1f).translationY(0).setStartDelay(40L * i).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
             GridLayout.LayoutParams p = new GridLayout.LayoutParams(GridLayout.spec(i / 4), GridLayout.spec(i % 4, 1f));
             p.width = 0;
             g.addView(cell, p);

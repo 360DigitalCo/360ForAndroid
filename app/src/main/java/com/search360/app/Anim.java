@@ -28,7 +28,10 @@ final class Anim {
         View hit = clickableAt(root, x, y);
         if (hit == null) return;
         IconView ic = iconIn(hit);
-        if (ic != null) play(ic);
+        if (ic != null) {
+            play(ic);
+            hit.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);   // honours the system touch-feedback setting
+        }
     }
 
     private static View clickableAt(View v, float x, float y) {
@@ -64,13 +67,19 @@ final class Anim {
     /** Lucide Animated icon (res/drawable/avd_<name>.xml). Returns false when this icon has none. */
     private static boolean playAvd(final IconView v) {
         if (v.avdRunning) return true;
+        android.graphics.drawable.Drawable cur = v.getDrawable();
+        if (cur instanceof android.graphics.drawable.AnimatedVectorDrawable) {
+            android.graphics.drawable.AnimatedVectorDrawable avd = (android.graphics.drawable.AnimatedVectorDrawable) cur;
+            avd.stop(); avd.reset(); avd.start();   // frame 0 is the resting icon, so replaying never jumps
+            return true;
+        }
         int id = v.getResources().getIdentifier("avd_" + v.name.replace('-', '_'), "drawable", v.getContext().getPackageName());
         if (id == 0) return false;
         try {
             final android.graphics.drawable.Drawable base = v.getDrawable();
             android.graphics.drawable.Drawable d = v.getResources().getDrawable(id, v.getContext().getTheme()).mutate();
             if (!(d instanceof android.graphics.drawable.Animatable)) return false;
-            if (v.color != 0) d.setColorFilter(v.color, android.graphics.PorterDuff.Mode.SRC_IN);
+            if (v.getColorFilter() != null) d.setColorFilter(v.getColorFilter()); else if (v.color != 0) d.setColorFilter(v.color, android.graphics.PorterDuff.Mode.SRC_IN);
             v.setImageDrawable(d);
             v.avdRunning = true;
             final Runnable restore = new Runnable() { @Override public void run() { if (v.avdRunning) { v.avdRunning = false; v.setImageDrawable(base); } } };
