@@ -17,3 +17,9 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 ## Lucide (ISC)
 Icon geometry for icons that Lucide Animated does not include comes from https://lucide.dev (ISC License,
 Copyright (c) Lucide Contributors, portions Copyright (c) 2013-2022 Cole Bemis).
+
+## useAnimations (MIT)
+Most icon animations in `app/src/main/res/drawable/avd_*.xml` (and `res/interpolator/ua_*.xml`) are converted from the
+Lottie JSON files of https://useanimations.com (https://github.com/useAnimations/react-useanimations).
+Copyright (c) 2018-2026 useAnimations. Released under the MIT License; the permission notice and warranty disclaimer
+reproduced above for Lucide Animated apply equally to this work.
