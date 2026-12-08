@@ -26,11 +26,16 @@ final class Glass extends GradientDrawable {
     private final Paint bp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static Bitmap lensBmp;
+    private static String lensKey = "";
+    private static final int LDIV = 3;
     private final float radius;
     private final boolean dark;
+    private final int tintColor;
+    private Object lens;   // GlassLens on API 33+, created lazily so older devices never load the class
 
     Glass(int tint, float radiusPx, boolean dark) {
-        this.radius = radiusPx; this.dark = dark;
+        this.radius = radiusPx; this.dark = dark; this.tintColor = tint;
         setColor(tint);
         setCornerRadius(radiusPx);
         ColorMatrix cm = new ColorMatrix(); cm.setSaturation(1.7f);
@@ -52,6 +57,20 @@ final class Glass extends GradientDrawable {
         return frost;
     }
 
+    /** Medium-resolution backdrop the AGSL lens refracts (sharper than the frost copy, so stars bend visibly). */
+    private static Bitmap lensBitmap() {
+        String key = Ui.style + Ui.dark + Ui.sunLeft + Ui.screenW + "x" + Ui.screenH;
+        if (lensBmp == null || !key.equals(lensKey)) {
+            int w = Math.max(8, Ui.screenW / LDIV), h = Math.max(8, Ui.screenH / LDIV);
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Backdrop d = new Backdrop(Ui.style, Ui.dark, Ui.sunLeft, 1f / LDIV * Ui.density);
+            d.setBounds(0, 0, w, h);
+            d.draw(new Canvas(b));
+            lensBmp = b; lensKey = key;
+        }
+        return lensBmp;
+    }
+
     private View host() {
         Drawable.Callback cb = getCallback();
         for (int i = 0; i < 6 && cb != null; i++) {
@@ -68,6 +87,13 @@ final class Glass extends GradientDrawable {
         RectF r = new RectF(b);
         float rad = Math.min(radius, Math.min(w, h) / 2f);
         View v = host();
+        if (v != null && Ui.screenW > 0 && android.os.Build.VERSION.SDK_INT >= 33) {
+            int[] wl = new int[2];
+            v.getLocationInWindow(wl);
+            if (lens == null) lens = new GlassLens();
+            if (((GlassLens) lens).draw(cv, r, rad, Ui.density, dark, tintColor, Ui.sunLeft, lensBitmap(),
+                    1f / LDIV, wl[0], wl[1])) return;
+        }
         if (v != null && Ui.screenW > 0) {
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
@@ -82,6 +108,23 @@ final class Glass extends GradientDrawable {
             cv.save();
             cv.clipPath(clip);
             cv.drawBitmap(fb, src, b, bp);
+            // edge lens: the outer bezel shows a stronger magnification, like light bending at a thick glass edge
+            float bez = Math.min(Math.min(w, h) / 2f, 18 * Ui.density);
+            if (bez > 4) {
+                Path inner = new Path();
+                inner.addRoundRect(new RectF(r.left + bez, r.top + bez, r.right - bez, r.bottom - bez),
+                    Math.max(0, rad - bez), Math.max(0, rad - bez), Path.Direction.CW);
+                Path ring = new Path(clip);
+                if (ring.op(inner, Path.Op.DIFFERENCE)) {
+                    float l2 = .74f;
+                    Rect s2 = new Rect(Math.round((cx - w * l2 / 2) * sx), Math.round((cy - h * l2 / 2) * sy),
+                        Math.round((cx + w * l2 / 2) * sx), Math.round((cy + h * l2 / 2) * sy));
+                    cv.save();
+                    cv.clipPath(ring);
+                    cv.drawBitmap(fb, s2, b, bp);
+                    cv.restore();
+                }
+            }
             cv.restore();
         }
         super.draw(cv);   // thin tint over the frosted layer
