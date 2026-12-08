@@ -1,26 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generated from lucide-animated (MIT, pqoqubbw) / Lucide (ISC). -->
+<!-- Generated from useAnimations (MIT, https://useanimations.com) Lottie JSON. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
   <aapt:attr name="android:drawable">
     <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-      <group android:name="root" android:pivotX="12" android:pivotY="12">
-        <path android:name="p0" android:pathData="M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <group android:name="g2" android:pivotX="12" android:pivotY="12">
-          <path android:name="p1" android:pathData="M16.24 7.76L14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        </group>
+      <group android:translateX="-4" android:translateY="-4">
+  <group android:name="g1" android:pivotX="12" android:pivotY="12" android:translateX="4" android:translateY="4">
+    <group android:name="g2" android:pivotX="0" android:pivotY="0" android:translateX="12" android:translateY="12">
+      <path android:name="p3" android:pathData="M0,-10C5.522,-10 10,-5.523 10,0C10,5.522 5.522,10 0,10C-5.523,10 -10,5.522 -10,0C-10,-5.523 -5.523,-10 0,-10Z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+    <group android:name="g4" android:pivotX="0" android:pivotY="0" android:translateX="12" android:translateY="12">
+      <path android:name="p5" android:pathData="M4.24,-4.24C4.24,-4.24 2.12,2.12 2.12,2.12C2.12,2.12 -4.24,4.24 -4.24,4.24C-4.24,4.24 -2.12,-2.12 -2.12,-2.12C-2.12,-2.12 4.24,-4.24 4.24,-4.24Z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+  </group>
       </group>
     </vector>
   </aapt:attr>
-  <target android:name="g2">
+  <target android:name="g4">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="1260" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
-        <propertyValuesHolder android:propertyName="rotation">
-          <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="0.500" android:value="360"/>
-          <keyframe android:fraction="1.000" android:value="0"/>
-        </propertyValuesHolder>
-      </objectAnimator>
+          <objectAnimator android:duration="1666" android:interpolator="@android:interpolator/linear">
+            <propertyValuesHolder android:propertyName="rotation">
+            <keyframe android:fraction="0.0000" android:value="0"/>
+            <keyframe android:fraction="0.1503" android:value="117.634" android:interpolator="@interpolator/ua_426_0_637_550"/>
+            <keyframe android:fraction="0.5000" android:value="170" android:interpolator="@interpolator/ua_404_2936_475_1000"/>
+            <keyframe android:fraction="0.8497" android:value="117.634" android:interpolator="@interpolator/ua_0n525n0n0n596nn1n936"/>
+            <keyframe android:fraction="1.0000" android:value="0" android:interpolator="@interpolator/ua_363_450_574_1000"/>
+            </propertyValuesHolder>
+          </objectAnimator>
       </set>
     </aapt:attr>
   </target>

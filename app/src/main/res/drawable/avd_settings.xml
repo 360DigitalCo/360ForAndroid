@@ -1,24 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generated from lucide-animated (MIT, pqoqubbw) / Lucide (ISC). -->
+<!-- Generated from useAnimations (MIT, https://useanimations.com) Lottie JSON. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
   <aapt:attr name="android:drawable">
     <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-      <group android:name="root" android:pivotX="12" android:pivotY="12">
-        <path android:name="p0" android:pathData="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <path android:name="p1" android:pathData="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+      <group android:translateX="-4" android:translateY="-4">
+  <group android:name="g1" android:pivotX="12" android:pivotY="12" android:translateX="4" android:translateY="4">
+    <group android:name="g2" android:pivotX="0" android:pivotY="0" android:translateX="12" android:translateY="12">
+      <path android:name="p3" android:pathData="M0,-3C1.657,-3 3,-1.657 3,0C3,1.657 1.657,3 0,3C-1.657,3 -3,1.657 -3,0C-3,-1.657 -1.657,-3 0,-3Z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+    <group android:name="g4" android:pivotX="0" android:pivotY="0" android:translateX="12" android:translateY="12">
+      <path android:name="p5" android:pathData="M7.4,3C7.128,3.617 7.258,4.338 7.73,4.82C7.73,4.82 7.79,4.88 7.79,4.88C8.571,5.66 8.572,6.927 7.792,7.708C7.792,7.708 7.79,7.71 7.79,7.71C7.009,8.491 5.743,8.492 4.962,7.712C4.962,7.712 4.96,7.71 4.96,7.71C4.96,7.71 4.9,7.65 4.9,7.65C4.418,7.179 3.697,7.048 3.08,7.32C2.475,7.579 2.083,8.172 2.08,8.83C2.08,8.83 2.08,9 2.08,9C2.08,10.104 1.184,11 0.08,11C-1.025,11 -1.92,10.104 -1.92,9C-1.92,9 -1.92,8.91 -1.92,8.91C-1.936,8.232 -2.365,7.634 -3,7.4C-3.618,7.128 -4.338,7.259 -4.82,7.73C-4.82,7.73 -4.88,7.79 -4.88,7.79C-5.661,8.571 -6.927,8.572 -7.709,7.792C-7.709,7.791 -7.71,7.79 -7.71,7.79C-8.492,7.01 -8.493,5.743 -7.712,4.962C-7.711,4.961 -7.711,4.961 -7.71,4.96C-7.71,4.96 -7.65,4.9 -7.65,4.9C-7.179,4.418 -7.048,3.697 -7.32,3.08C-7.579,2.476 -8.173,2.083 -8.83,2.08C-8.83,2.08 -9,2.08 -9,2.08C-10.105,2.08 -11,1.185 -11,0.08C-11,-1.024 -10.105,-1.92 -9,-1.92C-9,-1.92 -8.911,-1.92 -8.911,-1.92C-8.233,-1.936 -7.634,-2.364 -7.4,-3C-7.128,-3.617 -7.259,-4.338 -7.73,-4.82C-7.73,-4.82 -7.79,-4.88 -7.79,-4.88C-8.572,-5.661 -8.573,-6.927 -7.792,-7.708C-7.792,-7.708 -7.79,-7.71 -7.79,-7.71C-7.01,-8.492 -5.744,-8.492 -4.962,-7.711C-4.962,-7.711 -4.96,-7.71 -4.96,-7.71C-4.96,-7.71 -4.9,-7.65 -4.9,-7.65C-4.418,-7.178 -3.698,-7.048 -3.08,-7.32C-3.08,-7.32 -3,-7.32 -3,-7.32C-2.396,-7.579 -2.003,-8.172 -2,-8.83C-2,-8.83 -2,-9 -2,-9C-2,-10.104 -1.105,-11 0,-11C1.104,-11 2,-10.104 2,-9C2,-9 2,-8.91 2,-8.91C2.003,-8.252 2.395,-7.659 3,-7.4C3.617,-7.127 4.337,-7.258 4.82,-7.73C4.82,-7.73 4.879,-7.79 4.879,-7.79C5.66,-8.571 6.926,-8.572 7.708,-7.792C7.709,-7.791 7.71,-7.791 7.71,-7.79C8.491,-7.009 8.492,-5.743 7.712,-4.961C7.711,-4.961 7.711,-4.96 7.71,-4.96C7.71,-4.96 7.65,-4.9 7.65,-4.9C7.178,-4.418 7.047,-3.697 7.32,-3.08C7.32,-3.08 7.32,-3 7.32,-3C7.579,-2.396 8.171,-2.002 8.83,-2C8.83,-2 9,-2 9,-2C10.104,-2 11,-1.104 11,0C11,1.104 10.104,2 9,2C9,2 8.91,2 8.91,2C8.252,2.003 7.659,2.396 7.4,3Z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+  </group>
       </group>
     </vector>
   </aapt:attr>
-  <target android:name="root">
+  <target android:name="g4">
     <aapt:attr name="android:animation">
       <set android:ordering="together">
-      <objectAnimator android:duration="1260" android:startOffset="0" android:interpolator="@android:interpolator/overshoot">
-        <propertyValuesHolder android:propertyName="rotation">
-          <keyframe android:fraction="0.000" android:value="0"/>
-          <keyframe android:fraction="0.500" android:value="180"/>
-          <keyframe android:fraction="1.000" android:value="0"/>
-        </propertyValuesHolder>
-      </objectAnimator>
+          <objectAnimator android:duration="3333" android:interpolator="@android:interpolator/linear">
+            <propertyValuesHolder android:propertyName="scaleX">
+            <keyframe android:fraction="0.0000" android:value="1"/>
+            <keyframe android:fraction="0.0500" android:value="0.9" android:interpolator="@interpolator/ua_333_0_667_1000"/>
+            <keyframe android:fraction="0.3500" android:value="0.9" android:interpolator="@interpolator/ua_333_0_833_1000"/>
+            <keyframe android:fraction="0.4000" android:value="1" android:interpolator="@interpolator/ua_63_588_151_2321"/>
+            <keyframe android:fraction="0.5000" android:value="1" android:interpolator="@interpolator/ua_0n289nn8n99n0n45n2n747"/>
+            <keyframe android:fraction="1.0000" android:value="1" android:interpolator="@android:interpolator/linear"/>
+            </propertyValuesHolder>
+          </objectAnimator>
+          <objectAnimator android:duration="3333" android:interpolator="@android:interpolator/linear">
+            <propertyValuesHolder android:propertyName="scaleY">
+            <keyframe android:fraction="0.0000" android:value="1"/>
+            <keyframe android:fraction="0.0500" android:value="0.9" android:interpolator="@interpolator/ua_333_0_667_1000"/>
+            <keyframe android:fraction="0.3500" android:value="0.9" android:interpolator="@interpolator/ua_333_0_833_1000"/>
+            <keyframe android:fraction="0.4000" android:value="1" android:interpolator="@interpolator/ua_63_588_151_2321"/>
+            <keyframe android:fraction="0.5000" android:value="1" android:interpolator="@interpolator/ua_0n289nn8n99n0n45n2n747"/>
+            <keyframe android:fraction="1.0000" android:value="1" android:interpolator="@android:interpolator/linear"/>
+            </propertyValuesHolder>
+          </objectAnimator>
+          <objectAnimator android:duration="3333" android:interpolator="@android:interpolator/linear">
+            <propertyValuesHolder android:propertyName="rotation">
+            <keyframe android:fraction="0.0000" android:value="0"/>
+            <keyframe android:fraction="0.2000" android:value="0" android:interpolator="@android:interpolator/linear"/>
+            <keyframe android:fraction="0.2500" android:value="45" android:interpolator="@interpolator/ua_333_0_15_1000"/>
+            <keyframe android:fraction="0.5000" android:value="45" android:interpolator="@android:interpolator/linear"/>
+            <keyframe android:fraction="0.7500" android:value="45" android:interpolator="@android:interpolator/linear"/>
+            <keyframe android:fraction="0.8000" android:value="0" android:interpolator="@interpolator/ua_985_0_667_1000"/>
+            <keyframe android:fraction="1.0000" android:value="0" android:interpolator="@android:interpolator/linear"/>
+            </propertyValuesHolder>
+          </objectAnimator>
       </set>
     </aapt:attr>
   </target>
