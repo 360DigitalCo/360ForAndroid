@@ -31,12 +31,33 @@ final class Store {
 
 /** Vector-drawable icons (res/drawable/ic_*.xml), tinted at runtime. */
 final class Icons {
+    private static final java.util.HashMap<String, Drawable.ConstantState> CACHE = new java.util.HashMap<>();
+    private static final java.util.HashSet<String> BROKEN = new java.util.HashSet<>();
+
     static Drawable drawable(Context c, String name, int color) {
-        // the animated icon's first frame is the resting icon, so what you see never changes when it plays
-        int id = c.getResources().getIdentifier("avd_" + name.replace('-', '_'), "drawable", c.getPackageName());
-        if (id == 0) id = c.getResources().getIdentifier("ic_" + name.replace('-', '_'), "drawable", c.getPackageName());
-        if (id == 0) id = c.getResources().getIdentifier("ic_alert", "drawable", c.getPackageName());
-        Drawable d = c.getResources().getDrawable(id, c.getTheme()).mutate();
+        String key = name.replace('-', '_');
+        Drawable d = null;
+        // The animated icon's first frame is the resting icon. Any problem with an animated file falls back to the plain one,
+        // so a bad animation can never stop the app from opening.
+        if (!BROKEN.contains(key)) {
+            try {
+                Drawable.ConstantState cs = CACHE.get(key);
+                if (cs != null) d = cs.newDrawable(c.getResources(), c.getTheme());
+                else {
+                    int id = c.getResources().getIdentifier("avd_" + key, "drawable", c.getPackageName());
+                    if (id != 0) {
+                        d = c.getResources().getDrawable(id, c.getTheme());
+                        if (d.getConstantState() != null) CACHE.put(key, d.getConstantState());
+                    }
+                }
+            } catch (Throwable t) { d = null; BROKEN.add(key); }
+        }
+        if (d == null) {
+            int id = c.getResources().getIdentifier("ic_" + key, "drawable", c.getPackageName());
+            if (id == 0) id = c.getResources().getIdentifier("ic_alert", "drawable", c.getPackageName());
+            d = c.getResources().getDrawable(id, c.getTheme());
+        }
+        d = d.mutate();
         if (color != 0) d.setColorFilter(color, PorterDuff.Mode.SRC_IN);
         return d;
     }

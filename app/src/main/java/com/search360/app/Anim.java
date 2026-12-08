@@ -70,7 +70,7 @@ final class Anim {
         android.graphics.drawable.Drawable cur = v.getDrawable();
         if (cur instanceof android.graphics.drawable.AnimatedVectorDrawable) {
             android.graphics.drawable.AnimatedVectorDrawable avd = (android.graphics.drawable.AnimatedVectorDrawable) cur;
-            avd.stop(); avd.reset(); avd.start();   // frame 0 is the resting icon, so replaying never jumps
+            try { avd.stop(); avd.reset(); avd.start(); } catch (Throwable t) { return false; }   // frame 0 is the resting icon, so replaying never jumps
             return true;
         }
         int id = v.getResources().getIdentifier("avd_" + v.name.replace('-', '_'), "drawable", v.getContext().getPackageName());

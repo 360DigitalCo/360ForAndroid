@@ -132,7 +132,7 @@
             <keyframe android:fraction="0.0000" android:value="2"/>
             <keyframe android:fraction="0.1667" android:value="4.75" android:interpolator="@interpolator/ua_165_0_833_1000"/>
             <keyframe android:fraction="0.9417" android:value="4.75" android:interpolator="@android:interpolator/linear"/>
-            <keyframe android:fraction="0.8333" android:value="4.75" android:interpolator="@android:interpolator/linear"/>
+            <keyframe android:fraction="0.9417" android:value="4.75" android:interpolator="@android:interpolator/linear"/>
             <keyframe android:fraction="1.0000" android:value="2" android:interpolator="@interpolator/ua_167_0_835_1000"/>
             </propertyValuesHolder>
           </objectAnimator>
