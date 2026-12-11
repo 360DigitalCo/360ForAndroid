@@ -27,6 +27,11 @@ final class AuraCore {
         return j;
     }
 
+    /** A question answered from live web results (the aura-ask function). Returns answer, spoken and sources. */
+    static JSONObject ask(String question) throws Exception {
+        return post("aura-ask", new JSONObject().put("q", question).toString(), 70000);
+    }
+
     private static Map<String, String> headers() {
         Map<String, String> h = new HashMap<>();
         h.put("apikey", Api.ANON);
