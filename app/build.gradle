@@ -10,13 +10,25 @@ android {
         applicationId "com.search360.app"
         minSdk 24
         targetSdk 34
-        versionCode 6
+        // Always rises with each CI run, so a newer build can install over an older one.
+        versionCode 1000 + Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '0')
         versionName "4.2.0"
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // One fixed key for every build. CI runners generate a brand-new debug key each run, and Android refuses to update an app
+    // signed with a different key ("App not installed" / update fails). This key is committed on purpose; it is not a secret.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
     }
 
     buildTypes {

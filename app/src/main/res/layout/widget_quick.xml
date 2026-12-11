@@ -3,18 +3,58 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp"
+    android:padding="6dp"
     android:background="@drawable/widget_bg">
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <TextView android:id="@+id/q1" style="@style/AuraWidgetTile" android:text="Search" />
-        <TextView android:id="@+id/q2" style="@style/AuraWidgetTile" android:text="AURA" />
-        <TextView android:id="@+id/q3" style="@style/AuraWidgetTile" android:text="Weather" />
-        <TextView android:id="@+id/q4" style="@style/AuraWidgetTile" android:text="Notes" />
+        <LinearLayout
+            android:id="@+id/q1"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_search" android:tint="#7FB2FF" android:contentDescription="Search" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Search" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/q2"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_eye" android:tint="#7FB2FF" android:contentDescription="AURA" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="AURA" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/q3"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_sun" android:tint="#7FB2FF" android:contentDescription="Weather" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Weather" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/q4"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_note" android:tint="#7FB2FF" android:contentDescription="Notes" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Notes" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <TextView android:id="@+id/q5" style="@style/AuraWidgetTile" android:text="To-Do" />
-        <TextView android:id="@+id/q6" style="@style/AuraWidgetTile" android:text="Timer" />
-        <TextView android:id="@+id/q7" style="@style/AuraWidgetTile" android:text="Translate" />
-        <TextView android:id="@+id/q8" style="@style/AuraWidgetTile" android:text="Meet" />
+        <LinearLayout
+            android:id="@+id/q5"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_list" android:tint="#7FB2FF" android:contentDescription="To-Do" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="To-Do" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/q6"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_clock" android:tint="#7FB2FF" android:contentDescription="Timer" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Timer" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/q7"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_translate" android:tint="#7FB2FF" android:contentDescription="Translate" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Translate" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/q8"
+            style="@style/AuraWidgetTile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/w_video" android:tint="#7FB2FF" android:contentDescription="Meet" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Meet" android:textColor="#E2E8F0" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

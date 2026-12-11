@@ -3,39 +3,39 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp"
+    android:padding="12dp"
     android:background="@drawable/widget_bg">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="AURA"
-        android:textColor="#3B82F6"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.2" />
-
-    <TextView
+    <LinearLayout
         android:id="@+id/w_scan"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="8dp"
         android:gravity="center"
-        android:text="Scan or ask about anything"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:background="@drawable/widget_btn_primary" />
+        android:background="@drawable/widget_btn_primary">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/w_eye" android:contentDescription="Scan" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AURA" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Scan or ask about anything" android:textColor="#DBEAFE" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="40dp"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
-
-        <TextView android:id="@+id/w_translate" style="@style/AuraWidgetChip" android:text="Translate" />
-        <TextView android:id="@+id/w_homework" style="@style/AuraWidgetChip" android:text="Homework" />
-        <TextView android:id="@+id/w_shop" style="@style/AuraWidgetChip" android:text="Shop" />
+        <LinearLayout android:id="@+id/w_translate" style="@style/AuraWidgetChipRow">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/w_translate" android:tint="#7FB2FF" android:contentDescription="Translate" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Translate" android:textColor="#E2E8F0" android:textSize="12sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_homework" style="@style/AuraWidgetChipRow">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/w_school" android:tint="#7FB2FF" android:contentDescription="Homework" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Homework" android:textColor="#E2E8F0" android:textSize="12sp" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_shop" style="@style/AuraWidgetChipRow">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/w_cart" android:tint="#7FB2FF" android:contentDescription="Shop" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Shop" android:textColor="#E2E8F0" android:textSize="12sp" android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

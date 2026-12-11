@@ -7,5 +7,6 @@
     android:updatePeriodMillis="0"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:previewLayout="@layout/widget_aura"
     android:initialLayout="@layout/widget_aura"
     android:description="@string/widget_desc" />

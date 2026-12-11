@@ -7,5 +7,6 @@
     android:updatePeriodMillis="1800000"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:previewLayout="@layout/widget_weather"
     android:initialLayout="@layout/widget_weather"
     android:description="@string/widget_weather_desc" />

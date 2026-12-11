@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:sessionService="com.search360.app.AuraSessionService"
+    android:recognitionService="com.search360.app.AuraRecognitionService"
     android:settingsActivity="com.search360.app.AuraSettingsActivity"
     android:supportsAssist="true"
     android:supportsLaunchVoiceAssistFromKeyguard="false" />
