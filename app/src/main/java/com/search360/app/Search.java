@@ -357,7 +357,7 @@ final class Knowledge {
 }
 
 final class SearchScreen extends Screen {
-    static String pendingQuery;
+    static String pendingQuery, pendingTab;
     private static final String[][] TABS = {{"web", "Web"}, {"images", "Images"}, {"videos", "Videos"}, {"news", "News"}, {"shopping", "Shopping"}, {"ai", "AI"}};
     private EditText box;
     private LinearLayout results, sugg, tabRow;
@@ -429,6 +429,7 @@ final class SearchScreen extends Screen {
     @Override void onShow() {
         if (pendingQuery != null) {
             String q = pendingQuery; pendingQuery = null;
+            if (pendingTab != null) { tab = pendingTab; pendingTab = null; paintTabs(); }
             suppressSugg = true; box.setText(q); suppressSugg = false;
             run(q);
         } else if (query.isEmpty()) box.requestFocus();

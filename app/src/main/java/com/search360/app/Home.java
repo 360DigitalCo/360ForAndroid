@@ -96,7 +96,7 @@ final class Tiles {
     static final String[][] TOOLS = {
         {"Weather", "sun"}, {"News", "news"}, {"Stocks", "trend"}, {"Maps", "map"},
         {"Translate", "translate"}, {"Shorten", "link"}, {"Notes", "note"}, {"Docs", "doc"}, {"Timer", "clock"},
-        {"Chat", "chat"}, {"To-Do", "list"}, {"Draw", "pen"}, {"Games", "gamepad"}, {"Meet", "video"},
+        {"Chat", "chat"}, {"To-Do", "list"}, {"Draw", "pen"}, {"Games", "gamepad"}, {"Meet", "video"}, {"AURA", "eye"},
     };
 
     static Screen make(int i) {
@@ -114,6 +114,7 @@ final class Tiles {
             case 10: return new TodoScreen();
             case 11: return new DrawListScreen();
             case 12: return new GamesScreen();
+            case 14: return new LensScreen();
             default: return new MeetScreen();
         }
     }

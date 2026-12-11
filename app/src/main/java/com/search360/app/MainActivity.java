@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     private int tab = 0;
     private final List<Screen> pages = new ArrayList<>();
     private final List<View> pageViews = new ArrayList<>();
-    private Runnable pendingLocation;
+    private Runnable pendingLocation, pendingCamera;
     private final Runnable authListener = this::authChanged;
 
     @Override protected void onCreate(Bundle b) {
@@ -295,8 +295,20 @@ public class MainActivity extends Activity {
         requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
     }
 
+    void requestCamera(Runnable granted) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { granted.run(); return; }
+        pendingCamera = granted;
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, 8);
+    }
+
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 8) {
+            Runnable r = pendingCamera; pendingCamera = null;
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && r != null) r.run();
+            else toast("Camera permission is needed for this. You can still add a photo.");
+            return;
+        }
         if (code != 7) return;
         boolean ok = false;
         for (int r : res) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
@@ -309,6 +321,16 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handleIntent(i); }
 
     private void handleIntent(Intent i) {
+        if (i != null && "aura".equals(i.getStringExtra("open"))) {
+            String m = i.getStringExtra("mode"); LensScreen.mode = m == null ? "identify" : m;
+            i.removeExtra("open"); push(new LensScreen()); return;
+        }
+        if (i != null && "search".equals(i.getStringExtra("open"))) { i.removeExtra("open"); selectTab(1); return; }
+        if (i != null && "tool".equals(i.getStringExtra("open"))) {
+            int t = i.getIntExtra("tool", -1); i.removeExtra("open");
+            if (t >= 0 && t < Tiles.TOOLS.length) push(Tiles.make(t));
+            return;
+        }
         if (i != null && "timer".equals(i.getStringExtra("open"))) { i.removeExtra("open"); push(new TimerScreen()); return; }
         if (i == null || i.getData() == null || !"three60app".equals(i.getData().getScheme())) return;
         final Uri u = i.getData();

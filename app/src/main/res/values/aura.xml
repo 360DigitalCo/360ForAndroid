@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">Scan, translate or ask AURA about anything.</string>
+    <string name="aura_assistant_label">360 AURA</string>
+    <style name="AuraWidgetChip">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#F1F5F9</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:background">@drawable/widget_btn</item>
+    </style>
+    <string name="widget_search_desc">Search 360 from the home screen.</string>
+    <string name="widget_quick_desc">One-tap shortcuts to Search, AURA, Weather, Notes, To-Do, Timer, Translate and Meet.</string>
+    <string name="widget_weather_desc">Current weather for your saved place.</string>
+    <style name="AuraWidgetTile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#F1F5F9</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:background">@drawable/widget_btn</item>
+    </style>
+</resources>

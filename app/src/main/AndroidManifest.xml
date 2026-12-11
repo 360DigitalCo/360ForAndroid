@@ -48,6 +48,60 @@
             </intent-filter>
         </activity>
 
+        <!-- AURA as the phone's digital assistant (Settings > Apps > Choose default apps) -->
+        <service
+            android:name=".AuraVoiceService"
+            android:label="@string/aura_assistant_label"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:exported="true">
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/interaction_service" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".AuraSessionService"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:exported="true" />
+        <activity
+            android:name=".AuraSettingsActivity"
+            android:exported="true"
+            android:label="@string/aura_assistant_label" />
+        <activity
+            android:name=".AuraAssistActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home-screen widget -->
+        <receiver
+            android:name=".AuraWidget"
+            android:label="360 AURA"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/aura_widget_info" />
+        </receiver>
+
+        <receiver android:name=".SearchWidget" android:label="360 Search" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/search_widget_info" />
+        </receiver>
+        <receiver android:name=".QuickWidget" android:label="360 Shortcuts" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_widget_info" />
+        </receiver>
+        <receiver android:name=".WeatherWidget" android:label="360 Weather" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/weather_widget_info" />
+        </receiver>
+
         <!-- Bundled games: full-screen landscape, no navigation away from the game -->
         <activity
             android:name=".GameActivity"
