@@ -42,7 +42,6 @@ android {
 // for audio/video calls (Maven Central, no Google services).
 dependencies {
     implementation 'io.github.webrtc-sdk:android:125.6422.07'
-    // AURA on-device reading: barcodes and QR codes (ZXing core, Apache-2.0) and text (Tesseract, Apache-2.0). Both are open-source libraries from Maven Central, not Google services.
+    // AURA on-device reading: barcodes and QR codes (ZXing core, Apache-2.0, an open-source library from Maven Central, not a Google service).
     implementation 'com.google.zxing:core:3.5.3'
-    implementation 'cz.adaptech.tesseract4android:tesseract4android:4.7.0'
 }

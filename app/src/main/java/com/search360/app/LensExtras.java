@@ -15,13 +15,10 @@ import com.google.zxing.common.HybridBinarizer;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** AURA's on-device helpers: perceptual-hash cache, barcode/QR reading and OCR. All blocking; call off the main thread. */
+/** AURA's on-device helpers: perceptual-hash cache, barcode/QR reading. All blocking; call off the main thread. */
 final class LensExtras {
     private LensExtras() {}
 
@@ -79,52 +76,5 @@ final class LensExtras {
             BarcodeFormat f = r.getBarcodeFormat();
             return new String[]{f == BarcodeFormat.QR_CODE ? "QR code" : "Barcode", r.getText()};
         } catch (Throwable e) { return null; }
-    }
-
-    /* ── OCR ── */
-
-    private static final String DATA_URL = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata";
-
-    /** Downloads the English model once (about 4 MB, from GitHub) and keeps it in app storage. */
-    private static File model(Context c) throws Exception {
-        File dir = new File(c.getFilesDir(), "tess/tessdata");
-        File f = new File(dir, "eng.traineddata");
-        if (f.length() > 1_000_000) return f;
-        dir.mkdirs();
-        File tmp = new File(dir, "eng.traineddata.part");
-        java.net.HttpURLConnection con = Http.open("GET", DATA_URL, new java.util.HashMap<>(), null, 60000);
-        try {
-            if (con.getResponseCode() != 200) throw new Exception("OCR model unavailable");
-            InputStream in = con.getInputStream();
-            FileOutputStream out = new FileOutputStream(tmp);
-            byte[] buf = new byte[16384]; int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            out.close();
-        } finally { con.disconnect(); }
-        if (tmp.length() < 1_000_000 || !tmp.renameTo(f)) throw new Exception("OCR model incomplete");
-        return f;
-    }
-
-    /** Text found in the picture, keeping only lines that look like words (drops noise from textures and codes). */
-    static String ocr(Context c, Bitmap bm) {
-        com.googlecode.tesseract.android.TessBaseAPI api = null;
-        try {
-            File data = model(c);
-            api = new com.googlecode.tesseract.android.TessBaseAPI();
-            if (!api.init(data.getParentFile().getParent(), "eng")) return "";
-            api.setImage(bm);
-            String raw = api.getUTF8Text();
-            if (raw == null) return "";
-            StringBuilder out = new StringBuilder();
-            for (String line : raw.split("\\n")) {
-                String t = line.trim();
-                if (t.length() < 3) continue;
-                int ok = 0;
-                for (int i = 0; i < t.length(); i++) if (Character.isLetterOrDigit(t.charAt(i)) || t.charAt(i) == ' ') ok++;
-                if (ok * 100 >= t.length() * 70) out.append(out.length() > 0 ? "\n" : "").append(t);
-            }
-            return out.toString();
-        } catch (Throwable e) { return ""; }
-        finally { if (api != null) try { api.recycle(); } catch (Throwable ignored) { /* ignore */ } }
     }
 }

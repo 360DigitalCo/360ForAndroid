@@ -457,7 +457,6 @@ final class LensScreen extends Screen {
         final boolean plain = question == null && "identify".equals(mode);
         // On-device reading runs beside the model call and fills in when it finishes.
         async(() -> LensExtras.code(f), (cd, e) -> { if (my == req && cd != null) { localCode = cd; if (last != null) render(last); else if (busy) say("Found a " + cd[0].toLowerCase() + ": " + cd[1]); } });
-        async(() -> LensExtras.ocr(c, f), (tx, e) -> { if (my == req && tx != null && !tx.isEmpty()) { localText = tx; if (last != null) render(last); } });
         if (plain) {
             final long hash = LensExtras.dhash(f);
             lastHash = hash;
