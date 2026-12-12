@@ -53,7 +53,7 @@ public class AuraSession extends VoiceInteractionSession {
     private final Context c;
     private final float d;
     private Bitmap shot;          // what Android handed us when the popup opened; only used if the person taps Screen
-    private Bitmap src;           // what AURA is looking at right now (screen or front camera), or null for web answers
+    private Bitmap src;           // what AURA is looking at right now (screen or camera), or null for web answers
     private boolean srcIsCamera;
     private LinearLayout btnScreen, btnCam, srcBox;
     private TextView lblScreen, lblCam;
@@ -269,7 +269,7 @@ public class AuraSession extends VoiceInteractionSession {
         thumb.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260).setInterpolator(new OvershootInterpolator(2f)).start();
         markSource(!camera, camera);
         if (hasPending) { hasPending = false; run(pendingQ, pendingMode); }
-        else if (!listening && !speaking) setStatus((camera ? "Looking through the front camera." : "Looking at your screen.") + " Ask about it, or ask anything.");
+        else if (!listening && !speaking) setStatus((camera ? "Looking through the back camera." : "Looking at your screen.") + " Ask about it, or ask anything.");
     }
 
     private void tapScreen() {
@@ -288,7 +288,7 @@ public class AuraSession extends VoiceInteractionSession {
         stopAudio(); stopListening();
         if (camJob != null) camJob.cancel();
         orb.setState(AuraOrb.THINK);
-        setStatus("Look at the front camera…");
+        setStatus("Hold the back camera on it…");
         req++;
         final int my = ++camGen;
         camBusy = true;
@@ -304,7 +304,7 @@ public class AuraSession extends VoiceInteractionSession {
     private boolean camBusy;
     private int camGen;   // separate from req so answering a question never throws away the camera photo
 
-    /** Opens on the front camera without interrupting listening; skipped with a hint if the camera isn't allowed. */
+    /** Opens on the back camera without interrupting listening; skipped with a hint if the camera isn't allowed. */
     private void autoCamera() {
         if (c.checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             if (!listening) setStatus("Allow the camera for 360 in Settings to look at things. You can still ask questions."); return;
@@ -354,7 +354,7 @@ public class AuraSession extends VoiceInteractionSession {
             v.animate().alpha(1f).translationY(0).setStartDelay(160L + 50L * i).setDuration(240).start();
         }
         // Screen stays greyed out if Android doesn't send a screenshot; camera and web answers still work.
-        // Default to the front camera: take the photo now so "what is this" works right away.
+        // Default to the back camera: take the photo now so "what is this" works right away.
         status.postDelayed(() -> { if (!closing && src == null && !camBusy) autoCamera(); }, 250);
         // Like any assistant, start listening straight away.
         status.postDelayed(() -> { if (!closing && !listening && c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) listen(); }, 450);

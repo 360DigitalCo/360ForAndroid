@@ -52,6 +52,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="three60app" android:host="auth-callback" />
             </intent-filter>
+            <!-- Invite, consent, notifications and discover links from 360-search.com -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="360-search.com" android:pathPrefix="/invite" />
+                <data android:scheme="https" android:host="360-search.com" android:pathPrefix="/consent" />
+                <data android:scheme="https" android:host="360-search.com" android:pathPrefix="/notifications" />
+                <data android:scheme="https" android:host="360-search.com" android:pathPrefix="/discover" />
+            </intent-filter>
         </activity>
 
         <!-- AURA as the phone's digital assistant (Settings > Apps > Choose default apps) -->

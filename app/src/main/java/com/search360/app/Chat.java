@@ -210,7 +210,7 @@ final class ChatHomeScreen extends Screen {
                 final JSONObject o = rows.optJSONObject(i);
                 if (o == null) continue;
                 final String name = J.s(o, "name", "Server"), id = J.s(o, "id");
-                list.addView(roomRow(name, J.s(o, "description"), "users", () -> a.push(new ServerScreen(id, name))));
+                list.addView(roomRow(name, J.s(o, "description"), "users", () -> ServerFlow.enter(a, id, name)));
             }
         });
     }
@@ -1130,56 +1130,3 @@ final class NoteTime {
 }
 
 /** Public servers (the website's Discover list). Joins with or without a passcode, like the website. */
-final class ServerBrowseScreen extends Screen {
-    @Override String title() { return "Discover servers"; }
-    @Override View build() {
-        LinearLayout l = col();
-        final LinearLayout list = Ui.vbox(c);
-        list.addView(Ui.loading(c));
-        l.addView(list);
-        async(() -> {
-            String raw = Api.rpc("discover_servers", new JSONObject().put("p_query", JSONObject.NULL).put("p_category", JSONObject.NULL).put("p_limit", 100).put("p_offset", 0));
-            return raw.startsWith("[") ? new JSONArray(raw) : new JSONArray();
-        }, (rows, e) -> {
-            list.removeAllViews();
-            if (e != null) { list.addView(Ui.state(c, "alert", "Couldn't load servers", msg(e))); return; }
-            if (rows.length() == 0) { list.addView(Ui.state(c, "users", "No public servers yet", "")); return; }
-            for (int i = 0; i < rows.length(); i++) {
-                final JSONObject o = rows.optJSONObject(i);
-                if (o == null) continue;
-                final String sname = J.s(o, "name", "Server"), sid = J.s(o, "id");
-                final boolean member = o.optBoolean("is_member", false), pass = o.optBoolean("has_passcode", false);
-                LinearLayout r = Ui.vbox(c);
-                r.setBackground(Ui.ripple(Ui.shape(Ui.CARD, 14, Ui.LINE)));
-                r.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12));
-                r.setLayoutParams(Ui.lp(Ui.MATCH, Ui.WRAP, 0, 0, 0, 9));
-                r.addView(Ui.text(c, sname + (member ? "  \u2713 joined" : pass ? "  (passcode)" : ""), 15.5f, Ui.TXT, true));
-                if (!J.s(o, "description").isEmpty()) r.addView(Rows.clamp(Ui.text(c, J.s(o, "description"), 12.5f, Ui.MUT, false), 2));
-                r.setClickable(true);
-                r.setOnClickListener(v -> open(sid, sname, member, pass));
-                list.addView(r);
-            }
-        });
-        return scroll(l);
-    }
-
-    private void open(final String sid, final String sname, boolean member, boolean pass) {
-        if (!Auth.signedIn()) { toast("Sign in to join servers."); return; }
-        if (member) { a.push(new ServerScreen(sid, sname)); return; }
-        if (!pass) { join(sid, sname, null); return; }
-        final EditText code = Ui.input(c, "Passcode");
-        code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        LinearLayout w = Ui.vbox(c); w.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0); w.addView(code);
-        new Popup.Builder(a).setTitle("Join " + sname).setView(w).setNegativeButton("Cancel", null)
-            .setPositiveButton("Join", (d, x) -> join(sid, sname, code.getText().toString().trim())).show();
-    }
-
-    private void join(final String sid, final String sname, final String passcode) {
-        async(() -> {
-            if (passcode == null) { Api.rpc("join_server", new JSONObject().put("p_server_id", sid)); return Boolean.TRUE; }
-            String r = Api.rpc("join_server_with_passcode", new JSONObject().put("p_server_id", sid).put("p_passcode", passcode));
-            if (r.equals("false")) throw new Exception("That passcode isn't right.");
-            return Boolean.TRUE;
-        }, (r, e) -> { if (e != null) toast(msg(e)); else { toast("Joined " + sname); a.popPage(); a.push(new ServerScreen(sid, sname)); } });
-    }
-}

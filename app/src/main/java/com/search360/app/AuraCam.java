@@ -26,7 +26,7 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 
 /**
- * One still from the front camera with no preview window: open, let exposure settle for a moment, take a JPEG, close.
+ * One still from the back camera (front if the phone has none) with no preview window: open, let exposure settle for a moment, take a JPEG, close.
  * Used by the assistant popup, which has nowhere to put a live preview.
  */
 final class AuraCam {
@@ -57,14 +57,16 @@ final class AuraCam {
         bg.postDelayed(() -> fail("The camera didn't respond. Try again."), 8000);
         try {
             final CameraManager m = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
-            String id = null;
+            String id = null, frontId = null;
             for (String s : m.getCameraIdList()) {
                 Integer f = m.getCameraCharacteristics(s).get(CameraCharacteristics.LENS_FACING);
-                if (f != null && f == CameraCharacteristics.LENS_FACING_FRONT) { id = s; break; }
+                if (f != null && f == CameraCharacteristics.LENS_FACING_BACK && id == null) id = s;
+                else if (f != null && f == CameraCharacteristics.LENS_FACING_FRONT && frontId == null) frontId = s;
             }
-            if (id == null) { fail("This phone has no front camera."); return; }
+            if (id == null) id = frontId;
+            if (id == null) { fail("This phone has no camera."); return; }
             final CameraCharacteristics ch = m.getCameraCharacteristics(id);
-            final int sensorOri = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) == null ? 270 : ch.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            final int sensorOri = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) == null ? 90 : ch.get(CameraCharacteristics.SENSOR_ORIENTATION);
             StreamConfigurationMap map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (map == null) { fail("The camera isn't available."); return; }
             Size js = pick(map.getOutputSizes(ImageFormat.JPEG), 1280);
@@ -112,7 +114,7 @@ final class AuraCam {
                                 b.set(CaptureRequest.JPEG_ORIENTATION, sensorOri);
                                 s.capture(b.build(), null, bg);
                             } catch (Exception e) { fail("The camera couldn't take the photo."); }
-                        }, 1000);
+                        }, 1300);
                     } catch (Exception e) { fail("The camera couldn't start."); }
                 }
                 @Override public void onConfigureFailed(CameraCaptureSession s) { fail("The camera couldn't start."); }

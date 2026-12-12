@@ -29,6 +29,17 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Private release key. CI decodes it from GitHub secrets (see RELEASE_SIGNING.md). Without it, release builds fall back to
+        // the debug key above, so forks, pull requests and local builds keep working.
+        def relFile = System.getenv('RELEASE_KEYSTORE_FILE')
+        if (relFile && file(relFile).exists()) {
+            release {
+                storeFile file(relFile)
+                storePassword System.getenv('RELEASE_STORE_PASSWORD')
+                keyAlias System.getenv('RELEASE_KEY_ALIAS')
+                keyPassword System.getenv('RELEASE_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -37,9 +48,8 @@ android {
         }
         release {
             minifyEnabled false
-            // Debug-signed so the APK installs when sideloading. Swap in a real
-            // signingConfig before any store upload.
-            signingConfig signingConfigs.debug
+            // Private release key when CI provides it, otherwise the debug key.
+            signingConfig signingConfigs.findByName('release') ?: signingConfigs.debug
         }
     }
 

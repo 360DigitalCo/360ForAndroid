@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.json.JSONObject;
 import android.widget.Toast;
 
 import java.util.ArrayList;
@@ -68,7 +69,9 @@ public class MainActivity extends Activity {
 
         Auth.listeners.add(authListener);
         selectTab(lastTab);
+        refreshProfileChip();
         handleIntent(getIntent());
+        if (FirstRunScreen.needed()) push(new FirstRunScreen());
         try { Updater.promptIfNewer(this); } catch (Throwable t) { }
     }
 
@@ -86,6 +89,31 @@ public class MainActivity extends Activity {
         TextView brand = Ui.text(this, "360", 22, Ui.ACC, true);
         brand.setLetterSpacing(-0.03f);
         bar.addView(brand, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+        profileChip = Ui.hbox(this);
+        profileChip.setBackground(Ui.ripple(Ui.shape(Ui.CARD, 19, Ui.LINE)));
+        profileChip.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(12), Ui.dp(4));
+        profileChip.setClickable(true);
+        profileChip.setOnClickListener(v -> push(new AccountScreen()));
+        FrameLayout avBox = new FrameLayout(this);
+        avBox.setBackground(Ui.shape(Ui.ACC, 14, 0));
+        avBox.setClipToOutline(true);
+        chipInitial = Ui.text(this, "", 13, 0xFFFFFFFF, true);
+        chipInitial.setGravity(Gravity.CENTER);
+        avBox.addView(chipInitial, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+        chipAvatar = new ImageView(this);
+        chipAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avBox.addView(chipAvatar, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+        profileChip.addView(avBox, Ui.lp(Ui.dp(28), Ui.dp(28), 0, 0, 7, 0));
+        chipName = Ui.text(this, "", 13, Ui.TXT, true);
+        chipName.setSingleLine(true);
+        chipName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        chipName.setMaxWidth(Ui.dp(84));
+        profileChip.addView(chipName);
+        profileChip.setContentDescription("Your profile");
+        profileChip.setVisibility(View.GONE);
+        bar.addView(profileChip, Ui.lp(Ui.WRAP, Ui.dp(38), 0, 0, 4, 0));
+        Ui.pressable(profileChip);
+        bar.addView(Ui.iconButton(this, "bell", v -> push(new NotificationsScreen())));
         bar.addView(Ui.iconButton(this, "user", v -> push(new AccountScreen())));
         bar.addView(Ui.iconButton(this, "sliders", v -> push(new SettingsScreen())));
         bar.addView(Ui.iconButton(this, Ui.dark ? "sun" : "moon", v -> {
@@ -241,7 +269,40 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    private LinearLayout profileChip;
+    private TextView chipName, chipInitial;
+    private ImageView chipAvatar;
+    private String chipFor = "";
+
+    /** Name and picture next to the profile button. Shows the email name straight away, then the real profile. */
+    private void refreshProfileChip() {
+        if (profileChip == null) return;
+        if (!Auth.signedIn()) { profileChip.setVisibility(View.GONE); chipFor = ""; return; }
+        String em = Auth.email == null ? "" : Auth.email;
+        String quick = em.contains("@") ? em.substring(0, em.indexOf('@')) : (em.isEmpty() ? "You" : em);
+        profileChip.setVisibility(View.VISIBLE);
+        if (!Auth.userId.equals(chipFor)) {
+            chipName.setText(quick);
+            chipInitial.setText(quick.isEmpty() ? "?" : quick.substring(0, 1).toUpperCase(java.util.Locale.US));
+            chipAvatar.setImageDrawable(null);
+        }
+        final String uid = Auth.userId;
+        chipFor = uid;
+        Http.async(() -> Api.rest("GET", "profiles?select=username,first_name,last_name,avatar_url&id=eq." + Http.enc(uid), null, true), (rows, e) -> {
+            if (e != null || rows == null || rows.length() == 0 || !uid.equals(Auth.userId)) return;
+            JSONObject p = rows.optJSONObject(0);
+            if (p == null) return;
+            String first = J.s(p, "first_name"), user = J.s(p, "username");
+            String name = !first.isEmpty() ? first : !user.isEmpty() ? user : chipName.getText().toString();
+            chipName.setText(name);
+            chipInitial.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.US));
+            String av = J.s(p, "avatar_url");
+            if (av.startsWith("https://")) Img.load(av, chipAvatar);
+        });
+    }
+
     private void authChanged() {
+        refreshProfileChip();
         for (Screen s : tabs) if (s != null) s.onAuth();
         for (Screen s : new ArrayList<>(pages)) s.onAuth();
     }
@@ -321,6 +382,18 @@ public class MainActivity extends Activity {
     /* ── OAuth return trip: three60app://auth-callback#access_token=… ── */
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handleIntent(i); }
 
+    /** https://360-search.com/invite/CODE, /consent?..., /notifications, /discover opened from other apps. */
+    private void openWebLink(Uri u) {
+        String p = u.getPath() == null ? "" : u.getPath();
+        if (p.startsWith("/invite")) {
+            String code = p.length() > 8 ? p.substring(8) : "";
+            if (code.isEmpty()) { String q = u.getQueryParameter("code"); code = q == null ? u.getQueryParameter("invite") : q; }
+            if (code != null && !code.isEmpty()) push(new InviteScreen(code)); else push(new ServerBrowseScreen());
+        } else if (p.startsWith("/consent")) push(new ConsentScreen(u));
+        else if (p.startsWith("/notifications")) push(new NotificationsScreen());
+        else if (p.startsWith("/discover")) push(new ServerBrowseScreen());
+    }
+
     private void handleIntent(Intent i) {
         if (i != null && "aura".equals(i.getStringExtra("open"))) {
             String m = i.getStringExtra("mode"); LensScreen.mode = m == null ? "identify" : m;
@@ -333,6 +406,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (i != null && "timer".equals(i.getStringExtra("open"))) { i.removeExtra("open"); push(new TimerScreen()); return; }
+        if (i != null && i.getData() != null && "https".equals(i.getData().getScheme())) { openWebLink(i.getData()); setIntent(new Intent()); return; }
         if (i == null || i.getData() == null || !"three60app".equals(i.getData().getScheme())) return;
         final Uri u = i.getData();
         setIntent(new Intent());   // consume so a rotation does not replay it
