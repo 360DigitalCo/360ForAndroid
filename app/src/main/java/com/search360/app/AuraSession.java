@@ -112,15 +112,14 @@ public class AuraSession extends VoiceInteractionSession {
         panel = new LinearLayout(c);
         panel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable pbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG1, BG2});
-        pbg.setCornerRadius(dp(26));
+        pbg.setCornerRadius(dp(22));
         panel.setBackground(pbg);
-        panel.setPadding(dp(14), dp(8), dp(14), dp(12));
+        panel.setPadding(dp(12), dp(6), dp(12), dp(10));
         panel.setClickable(true);   // taps inside do not dismiss
 
         View grab = new View(c);
         grab.setBackground(shape(Color.argb(70, 255, 255, 255), 3));
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(32), dp(3)); gl.gravity = Gravity.CENTER_HORIZONTAL;
-        panel.addView(grab, gl);
 
         LinearLayout head = new LinearLayout(c);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -136,7 +135,7 @@ public class AuraSession extends VoiceInteractionSession {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(34), dp(34)); tl.rightMargin = dp(10);
         head.addView(thumb, tl);
         head.addView(pill("Close", false, v -> close()));
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2); hl.topMargin = dp(4);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2); hl.topMargin = dp(0);
         panel.addView(head, hl);
 
         orb = new AuraOrb(c);
@@ -148,13 +147,13 @@ public class AuraSession extends VoiceInteractionSession {
         lblCam = (TextView) btnCam.getChildAt(1);
         LinearLayout orbRow = new LinearLayout(c);
         orbRow.setGravity(Gravity.CENTER_VERTICAL);
-        orbRow.addView(btnScreen, new LinearLayout.LayoutParams(dp(62), -2));
-        orbRow.addView(orb, new LinearLayout.LayoutParams(0, dp(92), 1f));
-        orbRow.addView(btnCam, new LinearLayout.LayoutParams(dp(62), -2));
-        panel.addView(orbRow, new LinearLayout.LayoutParams(-1, dp(92)));
+        orbRow.addView(btnScreen, new LinearLayout.LayoutParams(dp(56), -2));
+        orbRow.addView(orb, new LinearLayout.LayoutParams(0, dp(56), 1f));
+        orbRow.addView(btnCam, new LinearLayout.LayoutParams(dp(56), -2));
+        panel.addView(orbRow, new LinearLayout.LayoutParams(-1, dp(56)));
 
         status = new TextView(c);
-        status.setTextColor(MUT); status.setTextSize(14); status.setGravity(Gravity.CENTER);
+        status.setTextColor(MUT); status.setTextSize(13); status.setGravity(Gravity.CENTER);
         panel.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
         chips = new LinearLayout(c);
@@ -173,11 +172,11 @@ public class AuraSession extends VoiceInteractionSession {
         chips.addView(webChip, wl);
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false); hs.addView(chips);
-        LinearLayout.LayoutParams csl = new LinearLayout.LayoutParams(-1, -2); csl.topMargin = dp(6);
+        LinearLayout.LayoutParams csl = new LinearLayout.LayoutParams(-1, -2); csl.topMargin = dp(4);
         panel.addView(hs, csl);
 
         LinearLayout out = new LinearLayout(c); out.setOrientation(LinearLayout.VERTICAL);
-        title = new TextView(c); title.setTextColor(TXT); title.setTextSize(18); title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title = new TextView(c); title.setTextColor(TXT); title.setTextSize(16); title.setTypeface(null, android.graphics.Typeface.BOLD);
         body = new TextView(c); body.setTextColor(TXT); body.setTextSize(14); body.setLineSpacing(0, 1.15f);
         body.setPadding(0, dp(4), 0, 0);
         actions = new LinearLayout(c); actions.setVisibility(View.GONE);
@@ -190,10 +189,13 @@ public class AuraSession extends VoiceInteractionSession {
         LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(-1, -2); sbl.topMargin = dp(8);
         out.addView(title); out.addView(body); out.addView(srcBox, sbl); out.addView(actions, acl);
         ScrollView sv = new ScrollView(c) {
-            @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.makeMeasureSpec(dp(150), MeasureSpec.AT_MOST)); }
+            @Override protected void onMeasure(int w, int h) {
+                if (title.length() == 0 && body.length() == 0) { setMeasuredDimension(MeasureSpec.getSize(w), 0); return; }
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(dp(110), MeasureSpec.AT_MOST));
+            }
         };
         sv.addView(out);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(6);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(4);
         panel.addView(sv, sl);
 
         LinearLayout row = new LinearLayout(c);
@@ -214,7 +216,7 @@ public class AuraSession extends VoiceInteractionSession {
         mic.setOnClickListener(v -> onOrb());
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(dp(40), dp(40)); ml.leftMargin = dp(8);
         row.addView(mic, ml);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = dp(8);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = dp(6);
         panel.addView(row, rl);
 
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -234,9 +236,9 @@ public class AuraSession extends VoiceInteractionSession {
         ImageView iv = new ImageView(c);
         iv.setImageResource(icon);
         iv.setColorFilter(Color.WHITE);
-        iv.setPadding(dp(11), dp(11), dp(11), dp(11));
+        iv.setPadding(dp(8), dp(8), dp(8), dp(8));
         iv.setBackground(ripple(PILL, 22));
-        col.addView(iv, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        col.addView(iv, new LinearLayout.LayoutParams(dp(36), dp(36)));
         TextView t = new TextView(c);
         t.setText(label); t.setTextColor(MUT); t.setTextSize(11); t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2); tl.topMargin = dp(2);
@@ -344,7 +346,7 @@ public class AuraSession extends VoiceInteractionSession {
         // slide the panel up, fade the scrim in, stagger the chips
         scrim.animate().cancel(); panel.animate().cancel();
         scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(220).start();
-        panel.setTranslationY(dp(360));
+        panel.setTranslationY(dp(300));
         panel.animate().translationY(0).setDuration(320).setInterpolator(new DecelerateInterpolator(2f)).start();
         for (int i = 0; i < chips.getChildCount(); i++) {
             View v = chips.getChildAt(i);
