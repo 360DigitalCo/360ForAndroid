@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -62,3 +62,25 @@ jobs:
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Publishes the newest APK as the "latest" release so the app can update itself
+      # (Settings > App updates). Needs the repository to be public.
+      - name: Publish latest APK for in-app updates
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out
+          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n1)
+          [ -z "$APK" ] && APK=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+          cp "$APK" out/360.apk
+          NAME=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle | head -n1)
+          NOTES=$(git log -1 --pretty=%s | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().strip()))')
+          printf '{"versionCode":%d,"versionName":"%s","apk":"https://github.com/%s/releases/download/latest/360.apk","notes":%s}\n' \
+            $((1000 + GITHUB_RUN_NUMBER)) "$NAME" "$GITHUB_REPOSITORY" "$NOTES" > out/version.json
+          cat out/version.json
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest out/360.apk out/version.json --prerelease \
+            --title "Latest build" --notes "Automatic build $GITHUB_RUN_NUMBER" --target "$GITHUB_SHA"
