@@ -27,9 +27,9 @@ final class AuraCore {
         return j;
     }
 
-    /** A question answered from live web results (the aura-ask function). Returns answer, spoken and sources. */
-    static JSONObject ask(String question) throws Exception {
-        return post("aura-ask", new JSONObject().put("q", question).toString(), 70000);
+    /** A question answered by the AI, with web results only when asked for or needed. web is "auto", "on" or "off". Returns answer, spoken and sources. */
+    static JSONObject ask(String question, String web) throws Exception {
+        return post("aura-ask", new JSONObject().put("q", question).put("web", web).toString(), 70000);
     }
 
     private static Map<String, String> headers() {

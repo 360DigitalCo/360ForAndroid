@@ -39,6 +39,39 @@ final class Diag {
 final class SettingsScreen extends Screen {
     @Override String title() { return "Settings"; }
 
+    private TextView updStatus, updBtn;
+    private Updater.Info updInfo;
+
+    private LinearLayout updateCard() {
+        LinearLayout u = Ui.card(c);
+        u.addView(Ui.text(c, "360 " + Updater.currentName(c) + " (build " + Updater.currentCode(c) + ")", 14.5f, Ui.TXT, true));
+        updStatus = Ui.text(c, "Updates download from 360's GitHub releases. Android asks you to confirm each one.", 12, Ui.MUT, false);
+        u.addView(updStatus, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 2, 0, 8));
+        updBtn = Ui.button(c, "Check for updates", 1);
+        updBtn.setOnClickListener(v -> onUpdateTap());
+        u.addView(updBtn);
+        TextView fix = Ui.button(c, "Update failed? Reinstall steps", 3);
+        fix.setOnClickListener(v -> new Popup.Builder(a).setTitle("Reinstall 360").setMessage(Updater.SIGNATURE_HELP)
+            .setNegativeButton("Download new APK", (d, w) -> Updater.openApkDownload(c))
+            .setPositiveButton("Uninstall this copy", (d, w) -> Updater.uninstallSelf(c)).show());
+        u.addView(fix);
+        Updater.resultSink = (m, busy) -> { if (updStatus != null) updStatus.setText(m); if (updBtn != null) updBtn.setEnabled(!busy); };
+        return u;
+    }
+
+    private void onUpdateTap() {
+        if (updInfo != null) { Updater.downloadAndInstall(a, updInfo, Updater.resultSink); return; }
+        updStatus.setText("Checking\u2026"); updBtn.setEnabled(false);
+        async(Updater::fetch, (info, e) -> {
+            updBtn.setEnabled(true);
+            if (e != null || info == null) { updStatus.setText(e == null || e.getMessage() == null ? "Couldn't check for updates." : e.getMessage()); return; }
+            if (info.code <= Updater.currentCode(c)) { updStatus.setText("You have the latest version."); return; }
+            updInfo = info;
+            updStatus.setText("360 " + info.name + " is available." + (info.notes.isEmpty() ? "" : "\n" + info.notes));
+            updBtn.setText("Download and install");
+        });
+    }
+
     @Override View build() {
         LinearLayout l = col();
 
@@ -91,6 +124,9 @@ final class SettingsScreen extends Screen {
         sc.addView(Ui.text(c, "Open results in", 14.5f, Ui.TXT, true), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 6, 0, 8));
         sc.addView(seg(new String[][]{{"reader", "Reader (in app)"}, {"browser", "Browser"}}, Store.get("open", "reader"), v -> Store.put("open", v)));
         l.addView(sc);
+
+        l.addView(Ui.label(c, "App updates"));
+        l.addView(updateCard());
 
         l.addView(Ui.label(c, "Privacy and data"));
         LinearLayout pv = Ui.card(c);

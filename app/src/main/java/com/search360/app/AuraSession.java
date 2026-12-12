@@ -60,6 +60,8 @@ public class AuraSession extends VoiceInteractionSession {
     private String pendingQ, pendingMode;
     private boolean hasPending;
     private AuraCam camJob;
+    private String webMode = "auto";   // auto: search only when a question needs fresh facts; on; off (AI only)
+    private TextView webChip;
     private FrameLayout root;
     private View scrim;
     private LinearLayout panel, chips;
@@ -90,9 +92,9 @@ public class AuraSession extends VoiceInteractionSession {
 
     private TextView pill(String label, boolean primary, View.OnClickListener l) {
         TextView t = new TextView(c);
-        t.setText(label); t.setTextSize(14); t.setTextColor(primary ? Color.WHITE : TXT); t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(14), dp(9), dp(14), dp(9));
-        t.setBackground(ripple(primary ? ACC : PILL, 20));
+        t.setText(label); t.setTextSize(13); t.setTextColor(primary ? Color.WHITE : TXT); t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(12), dp(7), dp(12), dp(7));
+        t.setBackground(ripple(primary ? ACC : PILL, 18));
         t.setClickable(true); t.setOnClickListener(l);
         return t;
     }
@@ -110,14 +112,14 @@ public class AuraSession extends VoiceInteractionSession {
         panel = new LinearLayout(c);
         panel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable pbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG1, BG2});
-        pbg.setCornerRadii(new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0});
+        pbg.setCornerRadius(dp(26));
         panel.setBackground(pbg);
-        panel.setPadding(dp(18), dp(10), dp(18), dp(16));
+        panel.setPadding(dp(14), dp(8), dp(14), dp(12));
         panel.setClickable(true);   // taps inside do not dismiss
 
         View grab = new View(c);
         grab.setBackground(shape(Color.argb(70, 255, 255, 255), 3));
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(38), dp(4)); gl.gravity = Gravity.CENTER_HORIZONTAL;
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(32), dp(3)); gl.gravity = Gravity.CENTER_HORIZONTAL;
         panel.addView(grab, gl);
 
         LinearLayout head = new LinearLayout(c);
@@ -134,7 +136,7 @@ public class AuraSession extends VoiceInteractionSession {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(34), dp(34)); tl.rightMargin = dp(10);
         head.addView(thumb, tl);
         head.addView(pill("Close", false, v -> close()));
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2); hl.topMargin = dp(8);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2); hl.topMargin = dp(4);
         panel.addView(head, hl);
 
         orb = new AuraOrb(c);
@@ -146,10 +148,10 @@ public class AuraSession extends VoiceInteractionSession {
         lblCam = (TextView) btnCam.getChildAt(1);
         LinearLayout orbRow = new LinearLayout(c);
         orbRow.setGravity(Gravity.CENTER_VERTICAL);
-        orbRow.addView(btnScreen, new LinearLayout.LayoutParams(dp(72), -2));
-        orbRow.addView(orb, new LinearLayout.LayoutParams(0, dp(150), 1f));
-        orbRow.addView(btnCam, new LinearLayout.LayoutParams(dp(72), -2));
-        panel.addView(orbRow, new LinearLayout.LayoutParams(-1, dp(150)));
+        orbRow.addView(btnScreen, new LinearLayout.LayoutParams(dp(62), -2));
+        orbRow.addView(orb, new LinearLayout.LayoutParams(0, dp(92), 1f));
+        orbRow.addView(btnCam, new LinearLayout.LayoutParams(dp(62), -2));
+        panel.addView(orbRow, new LinearLayout.LayoutParams(-1, dp(92)));
 
         status = new TextView(c);
         status.setTextColor(MUT); status.setTextSize(14); status.setGravity(Gravity.CENTER);
@@ -163,54 +165,62 @@ public class AuraSession extends VoiceInteractionSession {
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2); l.rightMargin = dp(8);
             chips.addView(p, l);
         }
+        webChip = pill("Web: auto", false, v -> {
+            webMode = "auto".equals(webMode) ? "on" : "on".equals(webMode) ? "off" : "auto";
+            webChip.setText("auto".equals(webMode) ? "Web: auto" : "on".equals(webMode) ? "Web: on" : "AI only");
+        });
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2); wl.rightMargin = dp(8);
+        chips.addView(webChip, wl);
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false); hs.addView(chips);
-        LinearLayout.LayoutParams csl = new LinearLayout.LayoutParams(-1, -2); csl.topMargin = dp(12);
+        LinearLayout.LayoutParams csl = new LinearLayout.LayoutParams(-1, -2); csl.topMargin = dp(6);
         panel.addView(hs, csl);
 
         LinearLayout out = new LinearLayout(c); out.setOrientation(LinearLayout.VERTICAL);
-        title = new TextView(c); title.setTextColor(TXT); title.setTextSize(20); title.setTypeface(null, android.graphics.Typeface.BOLD);
-        body = new TextView(c); body.setTextColor(TXT); body.setTextSize(15); body.setLineSpacing(0, 1.18f);
+        title = new TextView(c); title.setTextColor(TXT); title.setTextSize(18); title.setTypeface(null, android.graphics.Typeface.BOLD);
+        body = new TextView(c); body.setTextColor(TXT); body.setTextSize(14); body.setLineSpacing(0, 1.15f);
         body.setPadding(0, dp(4), 0, 0);
         actions = new LinearLayout(c); actions.setVisibility(View.GONE);
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-2, -2); al.rightMargin = dp(8);
         actions.addView(pill("Copy", false, v -> copy()), al);
         actions.addView(pill("Open in AURA", false, v -> openApp(null)), al);
         actions.addView(pill("Say again", false, v -> speak(lastSpoken)), al);
-        LinearLayout.LayoutParams acl = new LinearLayout.LayoutParams(-2, -2); acl.topMargin = dp(10);
+        LinearLayout.LayoutParams acl = new LinearLayout.LayoutParams(-2, -2); acl.topMargin = dp(6);
         srcBox = new LinearLayout(c); srcBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(-1, -2); sbl.topMargin = dp(8);
         out.addView(title); out.addView(body); out.addView(srcBox, sbl); out.addView(actions, acl);
         ScrollView sv = new ScrollView(c) {
-            @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.makeMeasureSpec(dp(230), MeasureSpec.AT_MOST)); }
+            @Override protected void onMeasure(int w, int h) { super.onMeasure(w, MeasureSpec.makeMeasureSpec(dp(150), MeasureSpec.AT_MOST)); }
         };
         sv.addView(out);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(10);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(6);
         panel.addView(sv, sl);
 
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         input = new EditText(c);
-        input.setHint("Ask a quick question"); input.setHintTextColor(MUT); input.setTextColor(TXT); input.setTextSize(15);
+        input.setHint("Ask a quick question"); input.setHintTextColor(MUT); input.setTextColor(TXT); input.setTextSize(14);
         input.setSingleLine(true); input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
-        input.setBackground(shape(PILL, 22)); input.setPadding(dp(16), dp(11), dp(16), dp(11));
+        input.setBackground(shape(PILL, 20)); input.setPadding(dp(14), dp(8), dp(14), dp(8));
         input.setOnEditorActionListener((v, a, e) -> { ask(); return true; });
         row.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
         mic = new ImageView(c);
         mic.setImageResource(R.drawable.ic_mic);
         mic.setColorFilter(Color.WHITE);
-        mic.setPadding(dp(11), dp(11), dp(11), dp(11));
-        mic.setBackground(ripple(ACC, 24));
+        mic.setPadding(dp(9), dp(9), dp(9), dp(9));
+        mic.setBackground(ripple(ACC, 20));
         mic.setClickable(true);
         mic.setContentDescription("Talk");
         mic.setOnClickListener(v -> onOrb());
-        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(dp(46), dp(46)); ml.leftMargin = dp(8);
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(dp(40), dp(40)); ml.leftMargin = dp(8);
         row.addView(mic, ml);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = dp(12);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = dp(8);
         panel.addView(row, rl);
 
-        root.addView(panel, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        root.setOnApplyWindowInsetsListener((v, in) -> { panel.setPadding(dp(18), dp(10), dp(18), dp(16) + in.getSystemWindowInsetBottom()); return in; });
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        pl.setMargins(dp(10), 0, dp(10), dp(6));
+        root.addView(panel, pl);
+        root.setOnApplyWindowInsetsListener((v, in) -> { ((FrameLayout.LayoutParams) panel.getLayoutParams()).bottomMargin = dp(6) + in.getSystemWindowInsetBottom(); panel.requestLayout(); return in; });
         return root;
     }
 
@@ -224,21 +234,21 @@ public class AuraSession extends VoiceInteractionSession {
         ImageView iv = new ImageView(c);
         iv.setImageResource(icon);
         iv.setColorFilter(Color.WHITE);
-        iv.setPadding(dp(14), dp(14), dp(14), dp(14));
-        iv.setBackground(ripple(PILL, 28));
-        col.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        iv.setPadding(dp(11), dp(11), dp(11), dp(11));
+        iv.setBackground(ripple(PILL, 22));
+        col.addView(iv, new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView t = new TextView(c);
-        t.setText(label); t.setTextColor(MUT); t.setTextSize(12); t.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2); tl.topMargin = dp(5);
+        t.setText(label); t.setTextColor(MUT); t.setTextSize(11); t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2); tl.topMargin = dp(2);
         col.addView(t, tl);
         return col;
     }
 
     private void markSource(boolean screen, boolean camera) {
-        ((ImageView) btnScreen.getChildAt(0)).setBackground(ripple(screen ? ACC : PILL, 28));
-        ((ImageView) btnCam.getChildAt(0)).setBackground(ripple(camera ? ACC : PILL, 28));
+        ((ImageView) btnScreen.getChildAt(0)).setBackground(ripple(screen ? ACC : PILL, 22));
+        ((ImageView) btnCam.getChildAt(0)).setBackground(ripple(camera ? ACC : PILL, 22));
         lblScreen.setTextColor(screen ? TXT : MUT); lblCam.setTextColor(camera ? TXT : MUT);
-        input.setHint(screen || camera ? "Ask about this" : "Ask the web");
+        input.setHint(screen || camera ? "Ask about this, or anything" : "Ask anything");
     }
 
     private void nudge() {   // gently shake both buttons to say "pick one"
@@ -257,7 +267,7 @@ public class AuraSession extends VoiceInteractionSession {
         thumb.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260).setInterpolator(new OvershootInterpolator(2f)).start();
         markSource(!camera, camera);
         if (hasPending) { hasPending = false; run(pendingQ, pendingMode); }
-        else setStatus((camera ? "Got your photo." : "Got your screen.") + " Talk, tap a button, or type.");
+        else if (!listening && !speaking) setStatus((camera ? "Looking through the front camera." : "Looking at your screen.") + " Ask about it, or ask anything.");
     }
 
     private void tapScreen() {
@@ -271,17 +281,39 @@ public class AuraSession extends VoiceInteractionSession {
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         if (src != null && srcIsCamera) { clearSource(); return; }
         if (c.checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            setStatus("Allow the camera for 360 in Settings, or use \"Open camera in AURA\" below."); return;
+            setStatus("Allow the camera for 360 in Settings, or tap Screen instead."); return;
         }
         stopAudio(); stopListening();
         if (camJob != null) camJob.cancel();
         orb.setState(AuraOrb.THINK);
         setStatus("Look at the front camera…");
-        final int my = ++req;
+        req++;
+        final int my = ++camGen;
+        camBusy = true;
         camJob = AuraCam.capture(c, (bm, err) -> {
-            if (my != req || closing) return;
+            camBusy = false;
+            if (my != camGen || closing) return;
             orb.setState(AuraOrb.IDLE);
             if (bm == null) { setStatus(err == null ? "Couldn't use the camera." : err); hasPending = false; return; }
+            useSource(bm, true);
+        });
+    }
+
+    private boolean camBusy;
+    private int camGen;   // separate from req so answering a question never throws away the camera photo
+
+    /** Opens on the front camera without interrupting listening; skipped with a hint if the camera isn't allowed. */
+    private void autoCamera() {
+        if (c.checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (!listening) setStatus("Allow the camera for 360 in Settings to look at things. You can still ask questions."); return;
+        }
+        if (camJob != null) camJob.cancel();
+        camBusy = true;
+        final int my = ++camGen;
+        camJob = AuraCam.capture(c, (bm, err) -> {
+            camBusy = false;
+            if (my != camGen || closing || src != null) return;
+            if (bm == null) { if (!listening) setStatus(err == null ? "Couldn't use the camera." : err); return; }
             useSource(bm, true);
         });
     }
@@ -290,7 +322,7 @@ public class AuraSession extends VoiceInteractionSession {
         src = null; hasPending = false;
         thumb.setVisibility(View.GONE);
         markSource(false, false);
-        setStatus("Asking the web. Pick Screen or Camera to ask about something you can see.");
+        setStatus("Nothing selected. Questions go to the AI. Pick Screen or Camera to ask about what you see.");
     }
 
     /* ───────────────────────── lifecycle ───────────────────────── */
@@ -299,6 +331,7 @@ public class AuraSession extends VoiceInteractionSession {
         super.onShow(args, flags);
         closing = false; shot = null; src = null; hasPending = false; req++;
         if (camJob != null) { camJob.cancel(); camJob = null; }
+        camGen++; camBusy = false;
         try { getWindow().getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); } catch (Throwable ignored) { /* default is fine */ }
         stopAudio(); stopListening();
         title.setText(""); body.setText(""); actions.setVisibility(View.GONE); thumb.setVisibility(View.GONE); srcBox.removeAllViews();
@@ -311,7 +344,7 @@ public class AuraSession extends VoiceInteractionSession {
         // slide the panel up, fade the scrim in, stagger the chips
         scrim.animate().cancel(); panel.animate().cancel();
         scrim.setAlpha(0f); scrim.animate().alpha(1f).setDuration(220).start();
-        panel.setTranslationY(dp(420));
+        panel.setTranslationY(dp(360));
         panel.animate().translationY(0).setDuration(320).setInterpolator(new DecelerateInterpolator(2f)).start();
         for (int i = 0; i < chips.getChildCount(); i++) {
             View v = chips.getChildAt(i);
@@ -319,6 +352,8 @@ public class AuraSession extends VoiceInteractionSession {
             v.animate().alpha(1f).translationY(0).setStartDelay(160L + 50L * i).setDuration(240).start();
         }
         // Screen stays greyed out if Android doesn't send a screenshot; camera and web answers still work.
+        // Default to the front camera: take the photo now so "what is this" works right away.
+        status.postDelayed(() -> { if (!closing && src == null && !camBusy) autoCamera(); }, 250);
         // Like any assistant, start listening straight away.
         status.postDelayed(() -> { if (!closing && !listening && c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) listen(); }, 450);
     }
@@ -371,7 +406,12 @@ public class AuraSession extends VoiceInteractionSession {
         String q = input.getText().toString().trim();
         if (q.isEmpty()) return;
         input.setText("");
-        if (src == null) webAsk(q); else run(q, "identify");
+        if (src != null && aboutPicture(q)) run(q, "identify"); else aiAsk(q);
+    }
+
+    /** Words that point at what the camera or screen shows; anything else is a general question for the AI. */
+    private static boolean aboutPicture(String q) {
+        return java.util.regex.Pattern.compile("\\b(this|that|these|those|it|here|there|picture|photo|image|screen|camera|see|seeing|look|looking|scan|read|translate|identify|homework|solve|shop|buy|worth|wearing|holding|in front)\\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(q).find();
     }
 
     private void run(final String question, final String mode) {
@@ -399,16 +439,16 @@ public class AuraSession extends VoiceInteractionSession {
         }, "aura-assist").start();
     }
 
-    /** A question with nothing to look at: answered from live web results. */
-    private void webAsk(final String q) {
+    /** A general question: answered by the AI, with web results only if asked for or clearly needed. */
+    private void aiAsk(final String q) {
         stopAudio(); stopListening();
         final int my = ++req;
         orb.setState(AuraOrb.THINK);
-        setStatus("Searching the web…");
+        setStatus("on".equals(webMode) ? "Searching the web…" : "Thinking…");
         title.setText(""); body.setText(""); srcBox.removeAllViews(); actions.setVisibility(View.GONE);
         new Thread(() -> {
             JSONObject j = null; String err = null;
-            try { j = AuraCore.ask(q); } catch (Exception e) { err = e.getMessage() == null ? "Something went wrong." : e.getMessage(); }
+            try { j = AuraCore.ask(q, webMode); } catch (Exception e) { err = e.getMessage() == null ? "Something went wrong." : e.getMessage(); }
             final JSONObject fj = j; final String fe = err;
             status.post(() -> {
                 if (my != req || closing) return;
@@ -417,7 +457,7 @@ public class AuraSession extends VoiceInteractionSession {
                 setStatus("");
                 showWeb(q, fj);
             });
-        }, "aura-web").start();
+        }, "aura-ask").start();
     }
 
     private void showWeb(String q, JSONObject j) {
@@ -426,7 +466,7 @@ public class AuraSession extends VoiceInteractionSession {
         title.setAlpha(0f); title.animate().alpha(1f).setDuration(200).start();
         type(j.optString("answer", "").replaceAll("\\s?\\[\\d+\\]", "").trim());
         srcBox.removeAllViews();
-        JSONArray sr = j.optJSONArray("sources");
+        JSONArray sr = j.optBoolean("web", false) ? j.optJSONArray("sources") : null;
         for (int i = 0; sr != null && i < sr.length() && i < 4; i++) {
             JSONObject o = sr.optJSONObject(i); if (o == null) continue;
             final String url = o.optString("url", "");
@@ -621,8 +661,8 @@ public class AuraSession extends VoiceInteractionSession {
         else if (s.contains("homework") || s.contains("solve")) run(null, "homework");
         else if (s.contains("buy") || s.contains("shop") || s.contains("price")) run(null, "shopping");
         else if (s.startsWith("scan") || s.contains("what is this") || s.contains("what's this") || s.contains("look at this")) run(s.startsWith("scan") ? null : said, "identify");
-        else if (src != null) run(said, "identify");   // something is selected: the question is about it
-        else webAsk(said);
+        else if (src != null && aboutPicture(said)) run(said, "identify");   // it points at what is selected
+        else aiAsk(said);
     }
 
     private void openApp(String mode) {

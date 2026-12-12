@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
         Auth.listeners.add(authListener);
         selectTab(lastTab);
         handleIntent(getIntent());
+        try { Updater.promptIfNewer(this); } catch (Throwable t) { }
     }
 
     @Override protected void onDestroy() {
