@@ -33,6 +33,24 @@ jobs:
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" || true
 
+      # Private release key from GitHub secrets (see RELEASE_SIGNING.md). Skipped when the secret is not set,
+      # so pull requests from forks and a repo without the key still build with the debug key.
+      - name: Prepare release signing key
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=${{ secrets.RELEASE_STORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "Release key found: release APK will be signed with it."
+          else
+            echo "No release key secret: release APK will use the debug key."
+          fi
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
