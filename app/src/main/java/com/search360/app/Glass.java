@@ -32,7 +32,11 @@ final class Glass extends GradientDrawable {
     private final float radius;
     private final boolean dark;
     private final int tintColor;
+    private float press;   // 0..1, how far the finger is pressing; driven by GlassSpring
     private Object lens;   // GlassLens on API 33+, created lazily so older devices never load the class
+
+    /** Pressing swells the pane and makes the lens bend more and the rim catch more light. */
+    void setPress(float p) { press = p; invalidateSelf(); }
 
     Glass(int tint, float radiusPx, boolean dark) {
         this.radius = radiusPx; this.dark = dark; this.tintColor = tint;
@@ -91,8 +95,10 @@ final class Glass extends GradientDrawable {
             int[] wl = new int[2];
             v.getLocationInWindow(wl);
             if (lens == null) lens = new GlassLens();
-            if (((GlassLens) lens).draw(cv, r, rad, Ui.density, dark, tintColor, Ui.sunLeft, lensBitmap(),
-                    1f / LDIV, wl[0], wl[1])) return;
+            // Gallium is lit from the top left and bends light a little more than Zero-G.
+            boolean gal = Ui.style.equals("gallium");
+            if (((GlassLens) lens).draw(cv, r, rad, Ui.density, dark, tintColor, gal || Ui.sunLeft, lensBitmap(),
+                    1f / LDIV, wl[0], wl[1], press, gal ? 1.2f : 1f)) return;
         }
         if (v != null && Ui.screenW > 0) {
             int[] loc = new int[2];

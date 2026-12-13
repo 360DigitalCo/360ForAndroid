@@ -118,15 +118,22 @@ final class Ui {
 
     static int dp(float v) { return Math.round(v * density); }
 
-    /** Springy press feedback: shrink slightly while a finger is down, settle back with a small overshoot. */
+    /** Springy press feedback. Flat surfaces shrink a little while a finger is down and settle back with a small
+     *  overshoot; glass surfaces (Gallium, Zero-G) swell instead, like a lens being pushed up, driven by a real
+     *  spring (GlassSpring) that also feeds the lens, so refraction and rim light follow the motion. */
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     static <T extends View> T pressable(T v) {
         v.setOnTouchListener((x, e) -> {
+            boolean glassy = glass() && !style.equals("wide") && GlassSpring.glassOf(x.getBackground()) != null;
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    x.animate().scaleX(.95f).scaleY(.95f).setDuration(90).setInterpolator(new android.view.animation.DecelerateInterpolator()).start(); break;
+                    if (glassy) GlassSpring.press(x, true);
+                    else x.animate().scaleX(.95f).scaleY(.95f).setDuration(90).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    break;
                 case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL:
-                    x.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start(); break;
+                    if (glassy) GlassSpring.press(x, false);
+                    else x.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
+                    break;
                 default: break;
             }
             return false;
@@ -136,7 +143,7 @@ final class Ui {
 
     static GradientDrawable shape(int fill, float radiusDp, int stroke) {
         int a = fill >>> 24;
-        if (style.equals("zerog") && a > 0 && a < 0xF0 && screenW > 0) return new Glass(fill, dp(radiusDp), dark);
+        if ((style.equals("zerog") || style.equals("gallium")) && a > 0 && a < 0xF0 && screenW > 0) return new Glass(fill, dp(radiusDp), dark);
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
         g.setCornerRadius(dp(radiusDp));

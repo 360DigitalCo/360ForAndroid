@@ -27,6 +27,8 @@ final class GlassLens {
         "uniform float dark;\n" +
         "uniform float4 tint;\n" +
         "uniform float2 light;\n" +
+        "uniform float press;\n" +
+        "uniform float lift;\n" +
         "float sdr(float2 p, float2 b, float r){ float2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r; }\n" +
         "half4 main(float2 fc){\n" +
         "  float2 c = size * 0.5;\n" +
@@ -44,7 +46,7 @@ final class GlassLens {
         "  float gl = length(g);\n" +
         "  float2 n = gl > 0.001 ? g / gl : float2(0.0, -1.0);\n" +
         "  float fade = smoothstep(0.0, 0.35, gl) * smoothstep(0.0, 2.0 * dens, depth);\n" +
-        "  float disp = bez * 0.62 * pow(t, 2.0) * fade;\n" +
+        "  float disp = bez * 0.62 * lift * pow(t, 2.0) * fade * (1.0 + 0.45 * press);\n" +
         "  float2 base = c + (fc - c) * 0.975;\n" +
         "  float2 off = -n * disp;\n" +
         "  float blur = 2.0 * dens;\n" +
@@ -60,12 +62,12 @@ final class GlassLens {
         "  float2 L = normalize(light);\n" +
         "  float al = abs(dot(n, L));\n" +
         "  float rim = 1.0 - smoothstep(0.0, 1.7 * dens, depth);\n" +
-        "  float spec = rim * (0.22 + 0.78 * pow(al, 2.4));\n" +
+        "  float spec = rim * (0.22 + 0.78 * pow(al, 2.4)) * (1.0 + 0.55 * press);\n" +
         "  float halo = (1.0 - smoothstep(0.0, bez * 0.9, depth)) * pow(max(dot(n, -L), 0.0), 2.0) * 0.20;\n" +
         "  float fres = pow(t, 3.0) * 0.14;\n" +
         "  float shade = pow(t, 2.0) * mix(0.07, 0.16, dark);\n" +
         "  float sheen = (1.0 - smoothstep(0.0, 0.55, fc.y / max(size.y, 1.0))) * 0.05 * (1.0 - dark * 0.4);\n" +
-        "  col = col * (1.0 - shade) + float3(spec * 0.80 + halo + fres + sheen);\n" +
+        "  col = col * (1.0 - shade) + float3(spec * 0.80 + halo + fres + sheen + press * 0.045);\n" +
         "  return half4(half3(clamp(col, 0.0, 1.0) * mask), half(mask));\n" +
         "}\n";
 
@@ -77,7 +79,7 @@ final class GlassLens {
     private boolean failed;
 
     boolean draw(Canvas cv, RectF r, float radius, float density, boolean dark, int tint, boolean sunLeft,
-                 Bitmap lens, float scale, float winX, float winY) {
+                 Bitmap lens, float scale, float winX, float winY, float press, float lift) {
         if (failed || !cv.isHardwareAccelerated()) return false;
         try {
             if (rs == null) rs = new RuntimeShader(SRC);
@@ -98,6 +100,8 @@ final class GlassLens {
             float a = ((tint >>> 24) & 255) / 255f;
             rs.setFloatUniform("tint", ((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f, Math.min(a, .35f));
             rs.setFloatUniform("light", sunLeft ? -0.6f : 0.6f, -0.8f);
+            rs.setFloatUniform("press", press);
+            rs.setFloatUniform("lift", lift);
             paint.setShader(rs);
             cv.save();
             cv.translate(r.left, r.top);
