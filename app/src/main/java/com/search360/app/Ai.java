@@ -356,7 +356,6 @@ final class AiScreen extends Screen {
                 if (scholar()) msg = "!web " + msg + "\n\nResearch instructions: prioritize trustworthy primary sources, official documentation, peer-reviewed research and respected publications. Cite direct source links, separate evidence from inference, mention uncertainty and limitations, and never invent citations.";
                 else if (web()) msg = "!web " + msg;
                 JSONObject req = new JSONObject().put("message", msg).put("memory", memory).put("model", model());
-                req.put("userId", Auth.userId == null ? JSONObject.NULL : Auth.userId);
                 if (fB64 != null) req.put("file", new JSONObject().put("base64", fB64).put("mimeType", fMime).put("fileName", fName));
                 Http.stream("POST", Api.SB + "/functions/v1/ai-chatbot", h, req.toString(), line -> {
                     if (cancelled || !alive) return false;
