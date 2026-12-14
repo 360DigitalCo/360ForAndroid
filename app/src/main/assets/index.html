@@ -283,8 +283,10 @@ async function sendAiMessage(){
   box.scrollIntoView({block:'end'});
   aiHistory.push({role:'user', content: msg});
   try{
+    const headers = { apikey: SB_ANON, 'Content-Type': 'application/json' };
+    if(currentSession?.access_token) headers.Authorization = 'Bearer ' + currentSession.access_token;
     const res = await fetch(`${SB_URL}/functions/v1/ai-chatbot`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method:'POST', headers,
       body: JSON.stringify({ message: msg, memory: aiHistory.slice(-20) }),
     });
     if(!res.body){ $(aiId).textContent = 'No response.'; return; }
