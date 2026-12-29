@@ -265,6 +265,7 @@ public class MainActivity extends Activity {
             popPage(true);
             return;
         }
+        if (tabs[tab] != null && tabs[tab].onBack()) return;
         if (tab != 0) { selectTab(0); return; }
         super.onBackPressed();
     }
