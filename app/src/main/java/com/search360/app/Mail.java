@@ -804,8 +804,9 @@ final class MailReadScreen extends Screen {
         TextView subject = Ui.text(c, Mail.encrypted(newest) ? "Encrypted message" : Auth.firstNonEmpty(J.s(newest, "subject"), "(no subject)"), 21, Ui.TXT, true);
         subject.setLineSpacing(0, 1.1f);
         thread.addView(subject);
-        for (int i = messages.size() - 1; i >= 0; i--) thread.addView(message(messages.get(i)));
+        thread.addView(message(newest));
         if (!Mail.encrypted(newest)) thread.addView(replyRow(newest));
+        for (int i = 1; i < messages.size(); i++) thread.addView(message(messages.get(i)));
     }
 
     private View message(final JSONObject m) {
