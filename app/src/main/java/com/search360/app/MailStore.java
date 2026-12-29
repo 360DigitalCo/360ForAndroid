@@ -56,6 +56,10 @@ final class MailStore {
         return group(status).has(id);
     }
 
+    void mark(String group, String id) {
+        put(group(group), id, true);
+    }
+
     /** A message sits in one of archive, spam, trash or snoozed at a time. */
     void move(String status, String id, long until) {
         restore(id);

@@ -107,6 +107,12 @@ final class MailScreen extends Screen {
     private MailStore local;
     private final java.util.Set<String> filters = new java.util.HashSet<>();
     private static final int PAGE = 100;
+    private final java.util.Set<String> selected = new java.util.LinkedHashSet<>();
+    private final java.util.Map<String, List<JSONObject>> visible = new java.util.LinkedHashMap<>();
+    private JSONArray categories = new JSONArray(), rules = new JSONArray();
+    private JSONObject senders = new JSONObject();
+    private LinearLayout folderChips, selectionBar;
+    private final List<String> folderKeys = new ArrayList<>();
 
     @Override View build() {
         holder = new FrameLayout(c);
@@ -129,28 +135,16 @@ final class MailScreen extends Screen {
         LinearLayout root = Ui.vbox(c);
         LinearLayout top = Ui.hbox(c);
         top.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(10), Ui.dp(4));
-        final String[][] folders = {{"inbox", "Inbox"}, {"sent", "Sent"}, {"starred", "Starred"}, {"snoozed", "Snoozed"}, {"drafts", "Drafts"},
-            {"scheduled", "Scheduled"}, {"archive", "Archive"}, {"spam", "Spam"}, {"trash", "Trash"}};
-        final LinearLayout chips = Ui.hbox(c);
-        for (final String[] entry : folders) {
-            TextView chip = Ui.chip(c, entry[1], entry[0].equals(folder));
-            chip.setOnClickListener(v -> {
-                folder = entry[0];
-                for (int k = 0; k < chips.getChildCount(); k++) {
-                    select((TextView) chips.getChildAt(k), folders[k][0].equals(folder));
-                }
-                paint();
-            });
-            chips.addView(chip);
-        }
+        folderChips = Ui.hbox(c);
+        paintFolders();
         android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(c);
         chipScroll.setHorizontalScrollBarEnabled(false);
-        chipScroll.addView(chips);
+        chipScroll.addView(folderChips);
         top.addView(chipScroll, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
         top.addView(named(Ui.iconButton(c, "refresh", v -> load(true)), "Refresh"));
         top.addView(named(Ui.iconButton(c, "sliders", v -> preferences()), "Mail settings"));
         root.addView(top);
-        query = Ui.input(c, "Search mail");
+        query = Ui.input(c, "Search mail, or from: to: is:unread");
         query.setLayoutParams(Ui.lp(Ui.MATCH, Ui.WRAP, 14, 4, 14, 6));
         query.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence x, int a1, int b1, int c1) { }
@@ -173,6 +167,12 @@ final class MailScreen extends Screen {
         quickScroll.setPadding(Ui.dp(14), 0, Ui.dp(14), Ui.dp(6));
         quickScroll.addView(quick);
         root.addView(quickScroll);
+        android.widget.HorizontalScrollView selectionScroll = new android.widget.HorizontalScrollView(c);
+        selectionScroll.setHorizontalScrollBarEnabled(false);
+        selectionScroll.setPadding(Ui.dp(14), 0, Ui.dp(14), 0);
+        selectionBar = Ui.hbox(c);
+        selectionScroll.addView(selectionBar);
+        root.addView(selectionScroll);
         list = Ui.vbox(c);
         list.setPadding(Ui.dp(10), 0, Ui.dp(10), Ui.dp(90));
         android.widget.ScrollView sv = new android.widget.ScrollView(c);
@@ -203,8 +203,113 @@ final class MailScreen extends Screen {
                 return;
             }
             addr = ad;
-            fetch(0);
+            loadOrganization(() -> fetch(0));
         });
+    }
+
+    private void loadOrganization(final Runnable then) {
+        final String mine = "owner_email=eq." + Http.enc(addr);
+        async(() -> new JSONObject()
+                .put("categories", Api.rest("GET", "mail_categories?select=*&order=created_at.asc&" + mine, null, true))
+                .put("senders", Api.rest("GET", "mail_category_rules?select=category_id,sender_email&" + mine, null, true))
+                .put("rules", Api.rest("GET", "mail_rules?select=*&order=created_at.asc&" + mine, null, true)),
+            (found, error) -> {
+                if (error != null) {
+                    toast("Rules and categories couldn't be loaded.");
+                } else {
+                    categories = found.optJSONArray("categories");
+                    rules = found.optJSONArray("rules");
+                    senders = new JSONObject();
+                    JSONArray rows = found.optJSONArray("senders");
+                    for (int i = 0; i < rows.length(); i++) {
+                        JSONObject row = rows.optJSONObject(i);
+                        String id = J.s(row, "category_id");
+                        try {
+                            if (!senders.has(id)) senders.put(id, new JSONArray());
+                            senders.getJSONArray(id).put(J.s(row, "sender_email").toLowerCase(java.util.Locale.US));
+                        } catch (org.json.JSONException ignored) { }
+                    }
+                    paintFolders();
+                }
+                then.run();
+            });
+    }
+
+    void organizationChanged() {
+        if (addr != null) loadOrganization(() -> {
+            applyRules(all);
+            paint();
+        });
+    }
+
+    private void paintFolders() {
+        final String[][] builtIn = {{"inbox", "Inbox"}, {"sent", "Sent"}, {"starred", "Starred"}, {"snoozed", "Snoozed"}, {"drafts", "Drafts"},
+            {"scheduled", "Scheduled"}, {"archive", "Archive"}, {"spam", "Spam"}, {"trash", "Trash"}};
+        folderChips.removeAllViews();
+        folderKeys.clear();
+        for (String[] entry : builtIn) addFolder(entry[0], entry[1]);
+        for (int i = 0; i < categories.length(); i++) {
+            JSONObject category = categories.optJSONObject(i);
+            addFolder("category:" + J.s(category, "id"), J.s(category, "name"));
+        }
+    }
+
+    private void addFolder(final String key, String label) {
+        TextView chip = Ui.chip(c, label, key.equals(folder));
+        chip.setOnClickListener(v -> {
+            folder = key;
+            selected.clear();
+            for (int k = 0; k < folderChips.getChildCount(); k++) {
+                select((TextView) folderChips.getChildAt(k), folderKeys.get(k).equals(folder));
+            }
+            paint();
+        });
+        folderKeys.add(key);
+        folderChips.addView(chip);
+    }
+
+    private boolean inFolder(JSONObject message, long now) {
+        if (!folder.startsWith("category:")) return local.shows(folder, message, now);
+        if (!local.shows("inbox", message, now)) return false;
+        JSONArray members = senders.optJSONArray(folder.substring("category:".length()));
+        String from = MailLogic.address(J.s(message, "from_addr"));
+        for (int i = 0; members != null && i < members.length(); i++) {
+            if (members.optString(i).equals(from)) return true;
+        }
+        return false;
+    }
+
+    /** Each message is handled once on this device, so undoing a rule's result by hand sticks. */
+    private void applyRules(List<JSONObject> messages) {
+        final List<String> read = new ArrayList<>(), star = new ArrayList<>();
+        boolean changed = false;
+        for (JSONObject message : messages) {
+            String id = J.s(message, "id");
+            for (int i = 0; i < rules.length(); i++) {
+                JSONObject rule = rules.optJSONObject(i);
+                if (!rule.optBoolean("enabled", true) || local.in("ruled", id + ":" + J.s(rule, "id")) || !MailLogic.ruleMatches(message, rule)) continue;
+                local.mark("ruled", id + ":" + J.s(rule, "id"));
+                changed = true;
+                JSONObject actions = rule.optJSONObject("actions");
+                if (actions == null) continue;
+                try {
+                    if (actions.optBoolean("mark_read") && !message.optBoolean("read")) { read.add(id); message.put("read", true); }
+                    if (actions.optBoolean("star") && !message.optBoolean("starred")) { star.add(id); message.put("starred", true); }
+                } catch (org.json.JSONException ignored) { }
+                if (actions.optBoolean("archive")) local.move("archived", id, 0);
+                else if (actions.optBoolean("spam")) local.move("spam", id, 0);
+                else if (actions.optBoolean("trash")) local.move("trash", id, 0);
+            }
+        }
+        if (changed) local.save();
+        patch(read, "read");
+        patch(star, "starred");
+    }
+
+    private void patch(final List<String> ids, final String column) {
+        if (ids.isEmpty()) return;
+        final String filter = "inbox?id=in.(" + Http.enc(android.text.TextUtils.join(",", ids)) + ")";
+        async(() -> Api.rest("PATCH", filter, new JSONObject().put(column, true), false), (r, e) -> { if (e != null) toast("A mail rule couldn't update messages."); });
     }
 
     private void fetch(final int offset) {
@@ -220,6 +325,7 @@ final class MailScreen extends Screen {
             for (int i = 0; i < rows.length(); i++) all.add(rows.optJSONObject(i));
             more = rows.length() == PAGE;
             loaded = true;
+            applyRules(all);
             paint();
         });
     }
@@ -230,14 +336,29 @@ final class MailScreen extends Screen {
         for (JSONObject m : all) if (!m.optBoolean("read") && "in".equals(J.s(m, "direction"))) unread++;
         a.setMailBadge(unread);
         if (folder.equals("drafts")) {
+            selected.clear();
+            paintSelection();
             paintDrafts();
             return;
         }
         int shown = 0;
         long now = System.currentTimeMillis();
-        for (final JSONObject m : all) {
-            if (!local.shows(folder, m, now) || !filtered(m) || !matches(m)) continue;
-            list.addView(row(m, "in".equals(J.s(m, "direction"))));
+        String search = query == null ? "" : query.getText().toString();
+        visible.clear();
+        for (java.util.Map.Entry<String, List<JSONObject>> thread : MailLogic.threads(all).entrySet()) {
+            List<JSONObject> here = new ArrayList<>();
+            boolean found = false;
+            for (JSONObject m : thread.getValue()) {
+                if (!inFolder(m, now)) continue;
+                here.add(m);
+                if (filtered(m) && MailLogic.matches(m, search, Mail.encrypted(m))) found = true;
+            }
+            if (found) visible.put(thread.getKey(), here);
+        }
+        selected.retainAll(visible.keySet());
+        paintSelection();
+        for (java.util.Map.Entry<String, List<JSONObject>> thread : visible.entrySet()) {
+            list.addView(row(thread.getKey(), thread.getValue()));
             shown++;
         }
         if (shown == 0) {
@@ -277,7 +398,7 @@ final class MailScreen extends Screen {
             b.addView(single(Auth.firstNonEmpty(J.s(draft, "to"), "No recipient"), 12.5f, Ui.MUT, false));
             r.addView(b, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
             r.addView(named(Ui.iconButton(c, "trash", v -> { local.removeDraft(J.s(draft, "id")); local.save(); paint(); }), "Discard draft"));
-            r.setOnClickListener(v -> a.push(new ComposeScreen(J.s(draft, "to"), J.s(draft, "subject"), J.s(draft, "body")).draft(J.s(draft, "id")).from(this)));
+            r.setOnClickListener(v -> a.push(new ComposeScreen(J.s(draft, "to"), J.s(draft, "subject"), J.s(draft, "body")).draft(J.s(draft, "id"), J.s(draft, "html")).from(this)));
             list.addView(r);
         }
     }
@@ -300,47 +421,66 @@ final class MailScreen extends Screen {
         return view;
     }
 
-    /** Long-press and the row's more button share these actions. */
-    void menu(final JSONObject m, final Runnable after) {
-        final String id = J.s(m, "id");
-        final boolean incoming = "in".equals(J.s(m, "direction"));
+    void menu(final List<JSONObject> messages, final Runnable after) {
+        final boolean trashed = local.in("trash", J.s(messages.get(0), "id"));
         final List<String> items = new ArrayList<>();
         final List<Runnable> actions = new ArrayList<>();
-        if (incoming) {
-            boolean read = m.optBoolean("read");
-            items.add(read ? "Mark unread" : "Mark read");
-            actions.add(() -> setRead(m, !read));
+        boolean anyUnread = false, anyIncoming = false, moved = false;
+        for (JSONObject m : messages) {
+            String id = J.s(m, "id");
+            if ("in".equals(J.s(m, "direction"))) {
+                anyIncoming = true;
+                if (!m.optBoolean("read")) anyUnread = true;
+            }
+            if (local.in("archived", id) || local.in("spam", id) || local.in("snoozed", id)) moved = true;
         }
-        if (local.in("trash", id)) {
+        if (anyIncoming) {
+            final boolean read = anyUnread;
+            items.add(read ? "Mark read" : "Mark unread");
+            actions.add(() -> { setRead(messages, read); after.run(); });
+        }
+        items.add("Star");
+        actions.add(() -> { star(messages); after.run(); });
+        if (trashed) {
             items.add("Restore");
-            actions.add(() -> { local.restore(id); commit(); after.run(); });
+            actions.add(() -> { move(messages, null, 0); after.run(); });
             items.add("Delete forever");
-            actions.add(() -> deleteForever(m, after));
+            actions.add(() -> deleteForever(messages, after));
         } else {
-            boolean moved = local.in("archived", id) || local.in("spam", id) || local.in("snoozed", id);
             if (moved) {
                 items.add("Move to inbox");
-                actions.add(() -> { local.restore(id); commit(); after.run(); });
+                actions.add(() -> { move(messages, null, 0); after.run(); });
             }
-            if (!local.in("archived", id)) {
-                items.add("Archive");
-                actions.add(() -> { local.move("archived", id, 0); commit(); after.run(); });
-            }
+            items.add("Archive");
+            actions.add(() -> { move(messages, "archived", 0); after.run(); });
             items.add("Snooze");
-            actions.add(() -> snooze(id, after));
-            if (incoming && !local.in("spam", id)) {
+            actions.add(() -> snooze(messages, after));
+            if (anyIncoming) {
                 items.add("Report spam");
-                actions.add(() -> { local.move("spam", id, 0); commit(); after.run(); });
+                actions.add(() -> { move(messages, "spam", 0); after.run(); });
                 items.add("Block sender");
-                actions.add(() -> { local.block(J.s(m, "from_addr")); commit(); after.run(); });
+                actions.add(() -> {
+                    for (JSONObject m : messages) if ("in".equals(J.s(m, "direction"))) local.block(J.s(m, "from_addr"));
+                    commit();
+                    after.run();
+                });
             }
             items.add("Move to Trash");
-            actions.add(() -> { local.move("trash", id, 0); commit(); after.run(); });
+            actions.add(() -> { move(messages, "trash", 0); after.run(); });
         }
         new Popup.Builder(a).setItems(items.toArray(new String[0]), (d, which) -> actions.get(which).run()).show();
     }
 
-    private void snooze(final String id, final Runnable after) {
+    private void move(List<JSONObject> messages, String status, long until) {
+        for (JSONObject m : messages) {
+            if (status == null) local.restore(J.s(m, "id"));
+            else local.move(status, J.s(m, "id"), until);
+        }
+        selected.clear();
+        commit();
+    }
+
+    private void snooze(final List<JSONObject> messages, final Runnable after) {
         final String[] labels = {"In 3 hours", "Tomorrow at 8 AM", "In a week at 8 AM"};
         new Popup.Builder(a).setTitle("Snooze until").setItems(labels, (d, which) -> {
             java.util.Calendar when = java.util.Calendar.getInstance();
@@ -351,33 +491,99 @@ final class MailScreen extends Screen {
                 when.set(java.util.Calendar.HOUR_OF_DAY, 8);
                 when.set(java.util.Calendar.MINUTE, 0);
             }
-            local.move("snoozed", id, when.getTimeInMillis());
-            commit();
+            move(messages, "snoozed", when.getTimeInMillis());
             after.run();
         }).show();
     }
 
-    private void setRead(JSONObject m, boolean read) {
-        try { m.put("read", read); } catch (Exception ignored) { }
-        paint();
-        async(() -> Api.rest("PATCH", "inbox?id=eq." + Http.enc(J.s(m, "id")), new JSONObject().put("read", read), false), (r, e) -> { if (e != null) toast("Couldn't update the message."); });
+    private static List<String> ids(List<JSONObject> messages) {
+        List<String> ids = new ArrayList<>();
+        for (JSONObject m : messages) ids.add(J.s(m, "id"));
+        return ids;
     }
 
-    private void deleteForever(final JSONObject m, final Runnable after) {
-        new Popup.Builder(a).setTitle("Delete forever?").setMessage("This permanently removes the message.")
+    private String matching(List<JSONObject> messages) {
+        return "inbox?id=in.(" + Http.enc(android.text.TextUtils.join(",", ids(messages))) + ")";
+    }
+
+    private void setRead(List<JSONObject> messages, boolean read) {
+        for (JSONObject m : messages) {
+            try { m.put("read", read); } catch (org.json.JSONException ignored) { }
+        }
+        selected.clear();
+        paint();
+        final String path = matching(messages);
+        async(() -> Api.rest("PATCH", path, new JSONObject().put("read", read), false), (r, e) -> { if (e != null) toast("Couldn't update messages."); });
+    }
+
+    private void star(List<JSONObject> messages) {
+        for (JSONObject m : messages) {
+            try { m.put("starred", true); } catch (org.json.JSONException ignored) { }
+        }
+        selected.clear();
+        paint();
+        final String path = matching(messages);
+        async(() -> Api.rest("PATCH", path, new JSONObject().put("starred", true), false), (r, e) -> { if (e != null) toast("Couldn't update star."); });
+    }
+
+    private void deleteForever(final List<JSONObject> messages, final Runnable after) {
+        new Popup.Builder(a).setTitle("Delete forever?").setMessage("This permanently removes " + (messages.size() == 1 ? "the message." : messages.size() + " messages."))
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Delete", (d, w) -> async(() -> Api.rest("DELETE", "inbox?id=eq." + Http.enc(J.s(m, "id")), null, false), (r, e) -> {
-                if (e != null) { toast("Couldn't delete."); return; }
-                local.restore(J.s(m, "id"));
-                local.save();
-                remove(m);
-                after.run();
-            })).show();
+            .setPositiveButton("Delete", (d, w) -> {
+                final String path = matching(messages);
+                async(() -> Api.rest("DELETE", path, null, false), (r, e) -> {
+                    if (e != null) { toast("Couldn't delete."); return; }
+                    for (JSONObject m : messages) local.restore(J.s(m, "id"));
+                    local.save();
+                    selected.clear();
+                    all.removeAll(messages);
+                    paint();
+                    after.run();
+                });
+            }).show();
     }
 
     private void commit() {
         local.save();
         paint();
+    }
+
+    private void toggleSelected(String key) {
+        if (!selected.remove(key)) selected.add(key);
+        paint();
+    }
+
+    private List<JSONObject> selectedMessages() {
+        List<JSONObject> messages = new ArrayList<>();
+        for (String key : selected) messages.addAll(visible.get(key));
+        return messages;
+    }
+
+    private void paintSelection() {
+        selectionBar.removeAllViews();
+        if (selected.isEmpty()) return;
+        selectionBar.setPadding(0, 0, 0, Ui.dp(6));
+        selectionBar.addView(Ui.text(c, selected.size() + " selected", 13, Ui.TXT, true), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 10, 0));
+        action("All", () -> { selected.addAll(visible.keySet()); paint(); });
+        if (!folder.equals("trash")) {
+            action("Archive", () -> move(selectedMessages(), "archived", 0));
+            action("Trash", () -> move(selectedMessages(), "trash", 0));
+        }
+        action("More", () -> menu(selectedMessages(), () -> { }));
+        action("Cancel", () -> { selected.clear(); paint(); });
+    }
+
+    private void action(String label, Runnable run) {
+        TextView chip = Ui.chip(c, label, false);
+        chip.setOnClickListener(v -> run.run());
+        selectionBar.addView(chip);
+    }
+
+    @Override boolean onBack() {
+        if (selected.isEmpty()) return false;
+        selected.clear();
+        paint();
+        return true;
     }
 
     private void preferences() {
@@ -407,16 +613,24 @@ final class MailScreen extends Screen {
             options.addView(option);
         }
         form.addView(options);
-        new Popup.Builder(a).setTitle("Mail settings").setView(form)
+        final Popup[] open = new Popup[1];
+        TextView manageRules = Ui.button(c, "Mail rules", 1);
+        manageRules.setOnClickListener(v -> {
+            open[0].dismiss();
+            if (addr != null) a.push(new MailRulesScreen(addr, this));
+        });
+        form.addView(manageRules, Ui.lp(Ui.MATCH, Ui.WRAP, 0, 14, 0, 8));
+        TextView manageCategories = Ui.button(c, "Categories", 1);
+        manageCategories.setOnClickListener(v -> {
+            open[0].dismiss();
+            if (addr != null) a.push(new MailCategoriesScreen(addr, this, senders));
+        });
+        form.addView(manageCategories);
+        open[0] = new Popup.Builder(a).setTitle("Mail settings").setView(form)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save", (d, w) -> { local.preferences(signature.getText().toString(), on[0], delay[0]); local.save(); })
-            .show();
-    }
-
-    private boolean matches(JSONObject m) {
-        String q = query == null ? "" : query.getText().toString().trim().toLowerCase(java.util.Locale.US);
-        if (q.isEmpty() || Mail.encrypted(m)) return q.isEmpty();
-        return (J.s(m, "subject") + " " + J.s(m, "from_addr") + " " + J.s(m, "to_addr") + " " + J.s(m, "body_text")).toLowerCase(java.util.Locale.US).contains(q);
+            .create();
+        open[0].show();
     }
 
     private View errorState(String title, String msg) {
@@ -430,18 +644,28 @@ final class MailScreen extends Screen {
         return l;
     }
 
-    private View row(final JSONObject m, boolean in) {
-        boolean unread = !m.optBoolean("read") && in;
+    private View row(final String key, final List<JSONObject> messages) {
+        final JSONObject m = messages.get(0);
+        boolean in = "in".equals(J.s(m, "direction"));
+        boolean unread = false, starred = false;
+        for (JSONObject each : messages) {
+            if (!each.optBoolean("read") && "in".equals(J.s(each, "direction"))) unread = true;
+            if (each.optBoolean("starred")) starred = true;
+        }
+        boolean checked = selected.contains(key);
         boolean enc = Mail.encrypted(m);
         LinearLayout r = Ui.hbox(c);
         r.setGravity(Gravity.TOP);
         r.setPadding(Ui.dp(6), Ui.dp(12), Ui.dp(6), Ui.dp(12));
-        r.setBackground(Ui.ripple(null));
+        r.setBackground(Ui.ripple(checked ? Ui.shape(Ui.CARD, 12, Ui.ACC) : null));
         r.setClickable(true);
+        r.setSelected(checked);
         String who = in ? J.s(m, "from_addr") : J.s(m, "to_addr");
-        TextView av = Ui.text(c, Fmt.initials(who), 14, 0xFFFFFFFF, true);
+        TextView av = Ui.text(c, checked ? "\u2713" : Fmt.initials(who), 14, 0xFFFFFFFF, true);
         av.setGravity(Gravity.CENTER);
-        av.setBackground(Ui.gradient(20));
+        av.setBackground(checked ? Ui.shape(Ui.ACC, 20, 0) : Ui.gradient(20));
+        av.setContentDescription("Select conversation");
+        av.setOnClickListener(v -> toggleSelected(key));
         r.addView(av, Ui.lp(Ui.dp(40), Ui.dp(40), 0, 0, 12, 0));
         LinearLayout b = Ui.vbox(c);
         LinearLayout t = Ui.hbox(c);
@@ -449,7 +673,8 @@ final class MailScreen extends Screen {
         from.setSingleLine(true); from.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if (!unread) from.setTypeface(android.graphics.Typeface.DEFAULT);
         t.addView(from, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
-        if (m.optBoolean("starred")) t.addView(Ui.icon(c, "star-fill", 14, 0xFFF59E0B), Ui.lp(Ui.dp(14), Ui.dp(14), 4, 0, 4, 0));
+        if (messages.size() > 1) t.addView(Ui.text(c, String.valueOf(messages.size()), 11.5f, Ui.MUT, true), Ui.lp(Ui.WRAP, Ui.WRAP, 4, 0, 6, 0));
+        if (starred) t.addView(Ui.icon(c, "star-fill", 14, 0xFFF59E0B), Ui.lp(Ui.dp(14), Ui.dp(14), 4, 0, 4, 0));
         t.addView(Ui.text(c, Fmt.rel(J.s(m, "received_at")), 11.5f, Ui.MUT, false));
         b.addView(t);
         String subj = enc ? "Encrypted message" : Auth.firstNonEmpty(J.s(m, "subject"), "(no subject)");
@@ -461,9 +686,12 @@ final class MailScreen extends Screen {
         p.setSingleLine(true); p.setEllipsize(android.text.TextUtils.TruncateAt.END);
         b.addView(p);
         r.addView(b, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
-        r.setOnClickListener(v -> a.push(new MailReadScreen(m, this)));
-        r.setOnLongClickListener(v -> { menu(m, () -> { }); return true; });
-        r.addView(named(Ui.iconButton(c, "more", v -> menu(m, () -> { })), "Message actions"));
+        r.setOnClickListener(v -> {
+            if (selected.isEmpty()) a.push(new MailReadScreen(key, messages, this, addr));
+            else toggleSelected(key);
+        });
+        r.setOnLongClickListener(v -> { toggleSelected(key); return true; });
+        r.addView(named(Ui.iconButton(c, "more", v -> menu(messages, () -> { })), "Message actions"));
         if (unread) { View dot = new View(c); dot.setBackground(Ui.shape(Ui.ACC, 4, 0)); r.addView(dot, Ui.lp(Ui.dp(8), Ui.dp(8), 8, 6, 0, 0)); }
         return r;
     }
@@ -475,106 +703,215 @@ final class MailScreen extends Screen {
         paint();
     }
     void remove(JSONObject m) { all.remove(m); changed(); }
+
+    List<String> contacts() {
+        java.util.Set<String> found = new java.util.LinkedHashSet<>();
+        for (JSONObject m : all) {
+            String value = MailLogic.address(J.s(m, "in".equals(J.s(m, "direction")) ? "from_addr" : "to_addr"));
+            if (!value.isEmpty()) found.add(value);
+        }
+        return new ArrayList<>(found);
+    }
 }
 
 final class MailReadScreen extends Screen {
-    private final JSONObject m;
+    private final String key;
+    private final List<JSONObject> messages = new ArrayList<>();
     private final MailScreen owner;
-    MailReadScreen(JSONObject m, MailScreen owner) { this.m = m; this.owner = owner; }
-    @Override String title() { return "Message"; }
+    private final String address;
+    private final java.util.Set<String> open = new java.util.HashSet<>();
+    private LinearLayout thread;
+
+    MailReadScreen(String key, List<JSONObject> loaded, MailScreen owner, String address) {
+        this.key = key;
+        this.owner = owner;
+        this.address = address;
+        messages.addAll(loaded);
+        open.add(J.s(messages.get(0), "id"));
+    }
+
+    @Override String title() { return messages.size() > 1 ? "Conversation" : "Message"; }
 
     @Override View[] actions() {
-        final FrameLayout star = Ui.iconButton(a, m.optBoolean("starred") ? "star-fill" : "star", null);
+        final JSONObject latest = messages.get(0);
+        final FrameLayout star = Ui.iconButton(a, latest.optBoolean("starred") ? "star-fill" : "star", null);
         star.setOnClickListener(v -> toggleStar(star));
         star.setContentDescription("Star");
-        FrameLayout menu = Ui.iconButton(a, "more", v -> owner.menu(m, () -> a.onBackPressed()));
+        FrameLayout menu = Ui.iconButton(a, "more", v -> owner.menu(messages, () -> a.onBackPressed()));
         menu.setContentDescription("Message actions");
         return new View[]{star, menu};
     }
 
-    private void toggleStar(final FrameLayout btn) {
-        final boolean now = !m.optBoolean("starred");
-        try { m.put("starred", now); } catch (Exception ignored) { }
-        ((android.widget.ImageView) btn.getChildAt(0)).setImageDrawable(Icons.drawable(c, now ? "star-fill" : "star", now ? 0xFFF59E0B : Ui.TXT));
+    private void toggleStar(final FrameLayout button) {
+        final JSONObject latest = messages.get(0);
+        final boolean now = !latest.optBoolean("starred");
+        try { latest.put("starred", now); } catch (org.json.JSONException ignored) { }
+        ((android.widget.ImageView) button.getChildAt(0)).setImageDrawable(Icons.drawable(c, now ? "star-fill" : "star", now ? 0xFFF59E0B : Ui.TXT));
         owner.changed();
-        async(() -> Api.rest("PATCH", "inbox?id=eq." + Http.enc(J.s(m, "id")), new JSONObject().put("starred", now), false), (r, e) -> { if (e != null) toast("Couldn't update star."); });
+        async(() -> Api.rest("PATCH", "inbox?id=eq." + Http.enc(J.s(latest, "id")), new JSONObject().put("starred", now), false), (r, e) -> { if (e != null) toast("Couldn't update star."); });
     }
 
     @Override View build() {
-        LinearLayout l = col();
+        LinearLayout page = col();
+        thread = Ui.vbox(c);
+        page.addView(thread);
+        paint();
+        markRead();
+        fetchRest();
+        return scroll(page);
+    }
+
+    /** The list only holds the newest pages, so older replies are fetched by thread key. */
+    private void fetchRest() {
+        String threadKey = J.s(messages.get(0), "thread_key");
+        if (threadKey.isEmpty()) return;
+        final String path = "inbox_readable?select=*&owner_email=eq." + Http.enc(address) + "&thread_key=eq." + Http.enc(threadKey) + "&order=received_at.desc&limit=200";
+        async(() -> Api.rest("GET", path, null, true), (rows, error) -> {
+            if (error != null) return;
+            java.util.Set<String> have = new java.util.HashSet<>();
+            for (JSONObject m : messages) have.add(J.s(m, "id"));
+            MailStore store = MailStore.load();
+            boolean added = false;
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                String id = J.s(row, "id");
+                if (have.contains(id) || store.in("trash", id)) continue;
+                messages.add(row);
+                added = true;
+            }
+            if (!added) return;
+            java.util.Collections.sort(messages, (x, y) -> Long.compare(MailLogic.time(J.s(y, "received_at")), MailLogic.time(J.s(x, "received_at"))));
+            paint();
+        });
+    }
+
+    private void markRead() {
+        final List<String> ids = new ArrayList<>();
+        for (JSONObject m : messages) {
+            if (!"in".equals(J.s(m, "direction")) || m.optBoolean("read")) continue;
+            try { m.put("read", true); } catch (org.json.JSONException ignored) { }
+            ids.add(J.s(m, "id"));
+        }
+        if (ids.isEmpty()) return;
+        owner.changed();
+        final String path = "inbox?id=in.(" + Http.enc(android.text.TextUtils.join(",", ids)) + ")";
+        async(() -> Api.rest("PATCH", path, new JSONObject().put("read", true), false), (r, e) -> { });
+    }
+
+    private void paint() {
+        thread.removeAllViews();
+        JSONObject newest = messages.get(0);
+        TextView subject = Ui.text(c, Mail.encrypted(newest) ? "Encrypted message" : Auth.firstNonEmpty(J.s(newest, "subject"), "(no subject)"), 21, Ui.TXT, true);
+        subject.setLineSpacing(0, 1.1f);
+        thread.addView(subject);
+        for (int i = messages.size() - 1; i >= 0; i--) thread.addView(message(messages.get(i)));
+        if (!Mail.encrypted(newest)) thread.addView(replyRow(newest));
+    }
+
+    private View message(final JSONObject m) {
+        final String id = J.s(m, "id");
         final boolean in = "in".equals(J.s(m, "direction"));
-        final boolean enc = Mail.encrypted(m);
-        TextView subj = Ui.text(c, enc ? "Encrypted message" : Auth.firstNonEmpty(J.s(m, "subject"), "(no subject)"), 21, Ui.TXT, true);
-        subj.setLineSpacing(0, 1.1f);
-        l.addView(subj);
+        final boolean encrypted = Mail.encrypted(m);
+        boolean expanded = open.contains(id);
+        LinearLayout block = Ui.vbox(c);
         LinearLayout who = Ui.hbox(c);
         who.setPadding(0, Ui.dp(14), 0, Ui.dp(14));
-        TextView av = Ui.text(c, Fmt.initials(in ? J.s(m, "from_addr") : J.s(m, "to_addr")), 15, 0xFFFFFFFF, true);
-        av.setGravity(Gravity.CENTER); av.setBackground(Ui.gradient(22));
-        who.addView(av, Ui.lp(Ui.dp(44), Ui.dp(44), 0, 0, 12, 0));
-        LinearLayout nm = Ui.vbox(c);
-        nm.addView(Ui.text(c, in ? J.s(m, "from_addr") : "To: " + J.s(m, "to_addr"), 14.5f, Ui.TXT, true));
-        nm.addView(Ui.text(c, Fmt.full(J.s(m, "received_at")), 12, Ui.MUT, false));
-        who.addView(nm);
-        l.addView(who);
+        TextView avatar = Ui.text(c, Fmt.initials(in ? J.s(m, "from_addr") : J.s(m, "to_addr")), 15, 0xFFFFFFFF, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(Ui.gradient(22));
+        who.addView(avatar, Ui.lp(Ui.dp(44), Ui.dp(44), 0, 0, 12, 0));
+        LinearLayout names = Ui.vbox(c);
+        names.addView(Ui.text(c, in ? J.s(m, "from_addr") : "To: " + J.s(m, "to_addr"), 14.5f, Ui.TXT, true));
+        names.addView(Ui.text(c, Fmt.full(J.s(m, "received_at")), 12, Ui.MUT, false));
+        who.addView(names, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+        who.setClickable(true);
+        who.setOnClickListener(v -> {
+            if (!open.remove(id)) open.add(id);
+            paint();
+        });
+        block.addView(who);
+        if (!expanded) return block;
 
         LinearLayout pills = Ui.hbox(c);
-        int th = Mail.threat(m);
-        if (enc) pills.addView(pill("Encrypted", true));
-        if (th == 2) pills.addView(pill("Dangerous: do not open links", false));
-        else if (th == 1) pills.addView(pill("Suspicious content", false));
+        int threat = Mail.threat(m);
+        if (encrypted) pills.addView(pill("Encrypted", true));
+        if (threat == 2) pills.addView(pill("Dangerous: do not open links", false));
+        else if (threat == 1) pills.addView(pill("Suspicious content", false));
         if (m.optBoolean("self_destruct")) pills.addView(pill("Self-destructs after reading", false));
-        if (pills.getChildCount() > 0) l.addView(pills, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 12));
+        if (pills.getChildCount() > 0) block.addView(pills, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 12));
 
-        if (enc) {
-            l.addView(Ui.state(c, "lock", "Encrypted on another device", "This message is end-to-end encrypted with a key that lives on the device where you set up encryption. Open it there to read it."));
+        if (encrypted) {
+            block.addView(Ui.state(c, "lock", "Encrypted on another device", "This message is end-to-end encrypted with a key that lives on the device where you set up encryption. Open it there to read it."));
         } else {
             String html = J.s(m, "body_html"), text = J.s(m, "body_text");
             TextView body = Ui.text(c, "", 15.5f, Ui.TXT, false);
             body.setLineSpacing(0, 1.35f);
             body.setLinkTextColor(Ui.ACC);
-            if (!html.isEmpty() && !"null".equals(html)) {
-                HtmlReader.Result res = HtmlReader.extract("<body>" + html + "</body>", "https://360-search.com/");
-                body.setText(Html.fromHtml(res.textLen > 0 ? res.html : Html.escapeHtml(text)));
-            } else body.setText(text.isEmpty() || "null".equals(text) ? "No message body." : text);
-            body.setMovementMethod(LinkMovementMethod.getInstance());
-            l.addView(body);
-            l.addView(Ui.text(c, "Remote images are never loaded, so senders can't track when you open this.", 11.5f, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 16, 0, 0));
-            JSONArray at = m.optJSONArray("attachments");
-            if (at != null && at.length() > 0) {
-                l.addView(Ui.label(c, "Attachments"));
-                for (int i = 0; i < at.length(); i++) { JSONObject x = at.optJSONObject(i); if (x != null) l.addView(Ui.text(c, J.s(x, "filename") + (Mail.EXEC.matcher(J.s(x, "filename")).find() ? "  (executable: be careful)" : ""), 13.5f, Ui.TXT, false)); }
-                l.addView(Ui.text(c, "Download attachments from the 360 website.", 11.5f, Ui.MUT, false));
+            if (!html.isEmpty()) {
+                HtmlReader.Result result = HtmlReader.extract("<body>" + html + "</body>", "https://360-search.com/");
+                body.setText(Html.fromHtml(result.textLen > 0 ? result.html : Html.escapeHtml(text)));
+            } else {
+                body.setText(text.isEmpty() ? "No message body." : text);
             }
+            body.setMovementMethod(LinkMovementMethod.getInstance());
+            block.addView(body);
+            block.addView(Ui.text(c, "Remote images are never loaded, so senders can't track when you open this.", 11.5f, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 16, 0, 0));
+            attachments(block, m);
         }
-        LinearLayout acts = Ui.hbox(c);
-        acts.setPadding(0, Ui.dp(20), 0, 0);
-        TextView reply = Ui.button(c, "Reply", 1), fwd = Ui.button(c, "Forward", 1);
-        ((LinearLayout.LayoutParams) reply.getLayoutParams()).weight = 1f; ((LinearLayout.LayoutParams) reply.getLayoutParams()).width = 0; ((LinearLayout.LayoutParams) reply.getLayoutParams()).rightMargin = Ui.dp(8);
-        ((LinearLayout.LayoutParams) fwd.getLayoutParams()).weight = 1f; ((LinearLayout.LayoutParams) fwd.getLayoutParams()).width = 0;
-        final String subjText = J.s(m, "subject");
-        reply.setOnClickListener(v -> a.push(new ComposeScreen(in ? J.s(m, "from_addr") : J.s(m, "to_addr"), subjText.regionMatches(true, 0, "Re:", 0, 3) ? subjText : "Re: " + subjText, "").replyTo(m).from(owner)));
-        fwd.setOnClickListener(v -> a.push(new ComposeScreen("", "Fwd: " + subjText, "\n\n--- Forwarded ---\nFrom: " + J.s(m, "from_addr") + "\n\n" + J.s(m, "body_text")).from(owner)));
-        if (!enc) { acts.addView(reply); acts.addView(fwd); l.addView(acts); }
 
         if (in && m.optBoolean("self_destruct")) {
-            l.addView(Ui.text(c, "This message was set to self-destruct. It has been removed from your mailbox and will disappear when you leave.", 12, Ui.WARN, true), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 16, 0, 0));
-            async(() -> Api.rest("DELETE", "inbox?id=eq." + Http.enc(J.s(m, "id")), null, false), (r, e) -> { if (e == null) owner.remove(m); });
+            block.addView(Ui.text(c, "This message was set to self-destruct. It has been removed from your mailbox and will disappear when you leave.", 12, Ui.WARN, true), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 16, 0, 0));
+            async(() -> Api.rest("DELETE", "inbox?id=eq." + Http.enc(id), null, false), (r, e) -> { if (e == null) owner.remove(m); });
         }
-        if (in && !m.optBoolean("read")) {
-            try { m.put("read", true); } catch (Exception ignored) { }
-            owner.changed();
-            async(() -> Api.rest("PATCH", "inbox?id=eq." + Http.enc(J.s(m, "id")), new JSONObject().put("read", true), false), (r, e) -> { });
-        }
-        return scroll(l);
+        return block;
     }
 
-    private View pill(String s, boolean ok) {
-        TextView t = Ui.text(c, s, 11.5f, ok ? Ui.OK : Ui.WARN, true);
-        t.setBackground(Ui.shape(ok ? 0x2216A34A : 0x22D97706, 12, 0));
-        t.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
-        t.setLayoutParams(Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 8, 0));
-        return t;
+    private void attachments(LinearLayout block, JSONObject m) {
+        JSONArray found = m.optJSONArray("attachments");
+        if (found == null || found.length() == 0) return;
+        block.addView(Ui.label(c, "Attachments"));
+        for (int i = 0; i < found.length(); i++) {
+            final JSONObject file = found.optJSONObject(i);
+            if (file == null) continue;
+            final String name = Auth.firstNonEmpty(J.s(file, "filename"), "attachment");
+            final boolean executable = Mail.EXEC.matcher(name).find();
+            TextView button = Ui.button(c, executable ? name + "  (executable)" : name, 1);
+            button.setContentDescription("Download " + name);
+            button.setOnClickListener(v -> {
+                if (!executable) {
+                    MailFiles.download(this, file, name);
+                    return;
+                }
+                new Popup.Builder(a).setTitle("Download executable file?").setMessage("Files like this can harm your device. Only continue if you trust the sender.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Download", (d, w) -> MailFiles.download(this, file, name))
+                    .show();
+            });
+            block.addView(button);
+        }
+    }
+
+    private View replyRow(final JSONObject m) {
+        boolean in = "in".equals(J.s(m, "direction"));
+        LinearLayout row = Ui.hbox(c);
+        row.setPadding(0, Ui.dp(20), 0, 0);
+        TextView reply = Ui.button(c, "Reply", 1), forward = Ui.button(c, "Forward", 1);
+        LinearLayout.LayoutParams left = Ui.weight(1f);
+        left.rightMargin = Ui.dp(8);
+        row.addView(reply, left);
+        row.addView(forward, Ui.weight(1f));
+        final String subject = J.s(m, "subject");
+        reply.setOnClickListener(v -> a.push(new ComposeScreen(MailLogic.address(J.s(m, in ? "from_addr" : "to_addr")), subject.regionMatches(true, 0, "Re:", 0, 3) ? subject : "Re: " + subject, "").replyTo(m).from(owner)));
+        forward.setOnClickListener(v -> a.push(new ComposeScreen("", "Fwd: " + subject, "\n\n--- Forwarded ---\nFrom: " + J.s(m, "from_addr") + "\n\n" + J.s(m, "body_text")).from(owner)));
+        return row;
+    }
+
+    private View pill(String label, boolean ok) {
+        TextView pill = Ui.text(c, label, 11.5f, ok ? Ui.OK : Ui.WARN, true);
+        pill.setBackground(Ui.shape(ok ? 0x2216A34A : 0x22D97706, 12, 0));
+        pill.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
+        pill.setLayoutParams(Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 8, 0));
+        return pill;
     }
 }
 
@@ -582,6 +919,7 @@ final class ComposeScreen extends Screen {
     private static final int MAX_FILES = 20;
     private static final long MAX_BYTES = 24L * 1024 * 1024;
     private final String to0, subj0, body0;
+    private String html0 = "";
     private String draftId = java.util.UUID.randomUUID().toString();
     private String requestId, requestPrint;
     private JSONObject parent;
@@ -593,7 +931,7 @@ final class ComposeScreen extends Screen {
     private Runnable countdown;
 
     ComposeScreen(String to, String subj, String body) { to0 = to; subj0 = subj; body0 = body; }
-    ComposeScreen draft(String id) { draftId = id; return this; }
+    ComposeScreen draft(String id, String html) { draftId = id; html0 = html; return this; }
     ComposeScreen replyTo(JSONObject message) { parent = message; return this; }
     ComposeScreen from(MailScreen screen) { owner = screen; return this; }
     @Override String title() { return "New message"; }
@@ -608,8 +946,16 @@ final class ComposeScreen extends Screen {
         body = Ui.input(c, "Write your message");
         body.setSingleLine(false); body.setMinLines(8); body.setGravity(Gravity.TOP);
         body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        body.setText(body0);
-        l.addView(to); l.addView(sub); l.addView(body);
+        body.setText(html0.isEmpty() ? body0 : Html.fromHtml(html0, Html.FROM_HTML_MODE_COMPACT));
+        final LinearLayout suggestions = Ui.vbox(c);
+        to.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence x, int a1, int b1, int c1) { }
+            public void onTextChanged(CharSequence x, int a1, int b1, int c1) { suggest(suggestions, x.toString().trim().toLowerCase(Locale.US)); }
+            public void afterTextChanged(android.text.Editable x) { }
+        });
+        l.addView(to); l.addView(suggestions); l.addView(sub);
+        l.addView(MailRich.toolbar(this, body), Ui.lp(Ui.MATCH, Ui.WRAP, 0, 0, 0, 8));
+        l.addView(body);
 
         final LinearLayout attached = Ui.vbox(c);
         l.addView(attached);
@@ -637,7 +983,7 @@ final class ComposeScreen extends Screen {
         optionScroll.addView(options);
         l.addView(optionScroll, Ui.lp(Ui.MATCH, Ui.WRAP, 0, 0, 0, 12));
 
-        l.addView(Ui.text(c, "Messages sent from the app are not end-to-end encrypted yet. Use the 360 website for encrypted mail to other 360 users.", 11.5f, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 12));
+        l.addView(Ui.text(c, "Messages to 360 addresses with a published key are end-to-end encrypted. Attachments and external delivery are not.", 11.5f, Ui.MUT, false), Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 12));
         final TextView err = Ui.text(c, "", 13, Ui.BAD, false);
         final TextView send = Ui.button(c, "Send", 0);
         send.setOnClickListener(v -> start(send, err));
@@ -678,9 +1024,12 @@ final class ComposeScreen extends Screen {
         send.setText("Sending\u2026");
         final String recipient = to.getText().toString().trim();
         final String subject = sub.getText().toString().trim();
-        final String text = MailStore.load().signed(body.getText().toString());
+        final MailStore preferences = MailStore.load();
+        final String text = preferences.signed(body.getText().toString());
+        final String formatted = MailRich.html(body.getText());
         async(() -> {
-            String html = Html.escapeHtml(text).replace("\n", "<br>");
+            String signature = Html.escapeHtml(preferences.signed("").trim()).replace("\n", "<br>");
+            String html = signature.isEmpty() ? formatted : formatted + "<br><br>" + signature;
             JSONObject payload = new JSONObject().put("to", recipient).put("subject", subject).put("html", html).put("text", text)
                 .put("e2ee", false).put("attachments", new JSONArray(files)).put("selfDestruct", selfDestruct)
                 .put("scheduledAt", sendAt > 0 ? iso(sendAt) : JSONObject.NULL)
@@ -690,6 +1039,13 @@ final class ComposeScreen extends Screen {
             if (!print.equals(requestPrint)) {
                 requestPrint = print;
                 requestId = java.util.UUID.randomUUID().toString();
+            }
+            if (MailLogic.is360(recipient)) {
+                java.security.PublicKey key = MailCrypto.recipientKey(recipient.toLowerCase(Locale.US));
+                if (key != null) {
+                    payload.put("subject", MailCrypto.encrypt(subject, key)).put("html", MailCrypto.encrypt(html, key))
+                        .put("text", MailCrypto.encrypt(text, key)).put("e2ee", true);
+                }
             }
             return Api.fn("send-email", "POST", null, payload.put("clientRequestId", requestId));
         }, (j, e) -> {
@@ -704,6 +1060,18 @@ final class ComposeScreen extends Screen {
             toast(sendAt > 0 ? "Message scheduled" : "Message sent");
             a.onBackPressed();
         });
+    }
+
+    private void suggest(LinearLayout box, String typed) {
+        box.removeAllViews();
+        if (owner == null || typed.length() < 2) return;
+        for (final String contact : owner.contacts()) {
+            if (!contact.contains(typed) || contact.equals(typed)) continue;
+            TextView choice = Ui.chip(c, contact, false);
+            choice.setOnClickListener(v -> { to.setText(contact); to.setSelection(contact.length()); sub.requestFocus(); });
+            box.addView(choice, Ui.lp(Ui.WRAP, Ui.WRAP, 0, 0, 0, 8));
+            if (box.getChildCount() == 4) break;
+        }
     }
 
     private void thread(JSONObject payload) throws org.json.JSONException {
@@ -774,7 +1142,7 @@ final class ComposeScreen extends Screen {
         return new SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(new Date(millis));
     }
 
-    private static String iso(long millis) {
+    static String iso(long millis) {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
         return f.format(new Date(millis));
@@ -796,7 +1164,7 @@ final class ComposeScreen extends Screen {
         if (untouched || empty) return;
         MailStore store = MailStore.load();
         try {
-            store.saveDraft(new JSONObject().put("id", draftId).put("to", recipient).put("subject", subject).put("body", text));
+            store.saveDraft(new JSONObject().put("id", draftId).put("to", recipient).put("subject", subject).put("body", text).put("html", MailRich.html(body.getText())));
         } catch (org.json.JSONException e) {
             return;
         }
