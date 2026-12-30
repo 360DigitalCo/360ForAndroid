@@ -63,6 +63,14 @@ final class MailLogic {
         return grouped;
     }
 
+    static JSONArray addresses(String list) {
+        JSONArray found = new JSONArray();
+        for (String entry : list.split("[,;\\s]+")) {
+            if (!entry.isEmpty()) found.put(entry);
+        }
+        return found;
+    }
+
     /** Understands from: to: subject: filename: has:attachment is:... after: before: and quoted phrases. */
     static boolean matches(JSONObject mail, String query, boolean encrypted) {
         String from = J.s(mail, "from_addr").toLowerCase(Locale.US);
