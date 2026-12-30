@@ -73,6 +73,16 @@ final class MailStore {
         group("snoozed").remove(id);
     }
 
+    /** Where a message currently sits, as a pair accepted by {@link #move}. Null for the inbox. */
+    Object[] placement(String id) {
+        for (String status : new String[]{"archived", "spam", "trash", "snoozed"}) {
+            if (in(status, id)) {
+                return new Object[]{status, group(status).optLong(id, 0)};
+            }
+        }
+        return null;
+    }
+
     boolean snoozed(String id, long now) {
         return group("snoozed").optLong(id, 0) > now;
     }
